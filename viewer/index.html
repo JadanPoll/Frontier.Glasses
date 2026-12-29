@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Frontier.Glasses — Mark 2 3D Viewer</title>
+  <script src="./version.js" defer></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #121926;
+      --card-hi: #192234;
+      --line: #232f46;
+      --fg: #f1f5f9;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --accent-ink: #082f49;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: var(--bg); color: var(--fg);
+    }
+    #app { display: grid; grid-template-rows: 48px 1fr; height: 100vh; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 0 14px;
+      background: var(--card); border-bottom: 1px solid var(--line);
+      z-index: 10;
+    }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .muted { color: var(--muted); font-size: 11px; }
+    .badge {
+      padding: 2px 7px; border-radius: 999px;
+      background: var(--bg); border: 1px solid var(--line);
+      color: var(--accent); font-size: 11px; cursor: pointer;
+    }
+    .badge:hover { border-color: var(--accent); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      height: 28px; padding: 0 10px; border-radius: 7px;
+      border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+      font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--card-hi); }
+    .btn.on, .btn.primary {
+      background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+    }
+    main { position: relative; overflow: hidden; }
+    #viewport { width: 100%; height: 100%; display: block; }
+
+    .panel {
+      position: absolute; top: 12px; right: 12px; width: 284px;
+      max-height: calc(100% - 24px); overflow-y: auto;
+      background: rgba(18, 25, 38, 0.90);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--line); border-radius: 12px;
+      padding: 12px; display: flex; flex-direction: column; gap: 11px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      z-index: 5;
+    }
+    .sec-title {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 4px;
+    }
+    .cam-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .toggle-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+    .slider-row { display: flex; flex-direction: column; gap: 3px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 11.5px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; cursor: pointer; }
+    select {
+      width: 100%; background: var(--bg); color: var(--fg);
+      border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; font-size: 11.5px;
+    }
+    .divider { height: 1px; background: var(--line); margin: 1px 0; }
+
+    .hud {
+      position: absolute; left: 12px; bottom: 12px;
+      background: rgba(18, 25, 38, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 11px; font-size: 11px; line-height: 1.5;
+      pointer-events: none; max-width: 340px;
+    }
+    .hud strong { color: var(--accent); }
+
+    .mode-pill {
+      position: absolute; left: 12px; top: 12px;
+      display: flex; gap: 6px; z-index: 5;
+    }
+    @media (max-width: 720px) {
+      .panel { top: auto; bottom: 10px; right: 10px; left: 10px; width: auto; max-height: 44vh; }
+      .hud { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="row">
+        <strong style="font-size:14px;">Frontier.Glasses</strong>
+        <span class="muted">RB5277 54□17-140</span>
+        <span data-version-badge class="badge mono" title="Click to check latest commit on GitHub" onclick="window.checkLatestGlassesCommit?.()">v2.0.0</span>
+      </div>
+      <div class="row">
+        <button id="exportFrontBtn" class="btn primary">↓ Front STL</button>
+        <button id="exportRimBtn" class="btn">↓ Test Rim STL</button>
+        <button id="resetBtn" class="btn">Reset</button>
+      </div>
+    </header>
+
+    <main>
+      <canvas id="viewport"></canvas>
+
+      <div class="mode-pill">
+        <button data-mode="mark2" class="btn on mode-btn">Mark 2 (3D Contoured)</button>
+        <button data-mode="mark1" class="btn mode-btn">Mark 1 (ChatGPT Flat)</button>
+        <button data-mode="compare" class="btn mode-btn">Overlay Compare</button>
+      </div>
+
+      <div class="hud mono" id="hudStats">
+        <div><strong>Drag</strong> rotate · <strong>Scroll</strong> zoom · <strong>Right-drag</strong> pan</div>
+        <div id="geomReadout">Initializing 3D geometry...</div>
+      </div>
+
+      <aside class="panel">
+        <div>
+          <div class="sec-title">Camera Views</div>
+          <div class="cam-grid">
+            <button class="btn" data-cam="hero">3/4 Hero</button>
+            <button class="btn" data-cam="front">Front</button>
+            <button class="btn" data-cam="top">Top Wrap</button>
+            <button class="btn" data-cam="side">Side Panto</button>
+            <button class="btn" data-cam="gap">Split Gap</button>
+            <button class="btn" data-cam="rear">Rear Groove</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <div class="sec-title">Layers</div>
+          <div class="toggle-grid">
+            <button class="btn on" id="togTemples">Temples</button>
+            <button class="btn on" id="togLenses">Ghost Lenses</button>
+            <button class="btn" id="togWire">Wireframe</button>
+            <button class="btn on" id="togGrid">Grid</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <div class="sec-title">Split-Gap Snap-Fit</div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Gap Width</span><span class="mono" id="valGap">1.60 mm</span></div>
+            <input type="range" id="inGap" min="0" max="4.0" step="0.1" value="1.6" />
+          </div>
+          <div class="slider-row" style="margin-top:6px;">
+            <div class="slider-head"><span>Gap Location</span></div>
+            <select id="inGapPos">
+              <option value="212" selected>Lower-Outer (212°) — Recommended</option>
+              <option value="180">Outer Side (180°)</option>
+              <option value="328">Lower-Inner (328°)</option>
+              <option value="270">Bottom Center (270°)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <div class="sec-title">Optical Curvature & Fit</div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Base Curve</span><span class="mono" id="valBase">4.0 D (R=132.5mm)</span></div>
+            <input type="range" id="inBase" min="0" max="6" step="0.5" value="4.0" />
+          </div>
+          <div class="slider-row" style="margin-top:6px;">
+            <div class="slider-head"><span>Face-Form Wrap</span><span class="mono" id="valWrap">5.5°</span></div>
+            <input type="range" id="inWrap" min="0" max="10" step="0.5" value="5.5" />
+          </div>
+          <div class="slider-row" style="margin-top:6px;">
+            <div class="slider-head"><span>Pantoscopic Tilt</span><span class="mono" id="valPanto">6.0°</span></div>
+            <input type="range" id="inPanto" min="0" max="12" step="0.5" value="6.0" />
+          </div>
+          <div class="slider-row" style="margin-top:6px;">
+            <div class="slider-head"><span>V-Groove Depth</span><span class="mono" id="valGroove">1.15 mm</span></div>
+            <input type="range" id="inGroove" min="0.4" max="1.8" step="0.05" value="1.15" />
+          </div>
+          <div class="slider-row" style="margin-top:6px;">
+            <div class="slider-head"><span>Explode Lenses</span><span class="mono" id="valExplode">0 mm</span></div>
+            <input type="range" id="inExplode" min="-28" max="28" step="1" value="0" />
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // Exact resampled traced RB5277 lens outline (53.56 × 31.39 mm, CCW) from Glasses.Mark1
+    const OUTLINE_2D = [
+      [-4.232,15.519],[-5.132,15.565],[-6.032,15.607],[-6.932,15.643],[-7.833,15.671],[-8.734,15.689],[-9.635,15.695],[-10.536,15.687],
+      [-11.437,15.663],[-12.337,15.619],[-13.235,15.552],[-14.131,15.458],[-15.023,15.333],[-15.908,15.172],[-16.786,14.969],[-17.65,14.72],
+      [-18.497,14.416],[-19.318,14.051],[-20.105,13.619],[-20.849,13.118],[-21.539,12.544],[-22.162,11.9],[-22.709,11.19],[-23.18,10.427],
+      [-23.585,9.624],[-23.937,8.796],[-24.251,7.952],[-24.54,7.098],[-24.809,6.238],[-25.066,5.375],[-25.314,4.508],[-25.559,3.641],
+      [-25.802,2.773],[-26.039,1.904],[-26.262,1.031],[-26.459,0.152],[-26.618,-0.734],[-26.728,-1.627],[-26.78,-2.524],[-26.77,-3.424],
+      [-26.699,-4.32],[-26.571,-5.211],[-26.392,-6.093],[-26.16,-6.962],[-25.865,-7.81],[-25.492,-8.625],[-25.026,-9.389],[-24.463,-10.083],
+      [-23.814,-10.7],[-23.099,-11.241],[-22.337,-11.716],[-21.54,-12.133],[-20.718,-12.499],[-19.877,-12.82],[-19.022,-13.102],[-18.157,-13.353],
+      [-17.285,-13.58],[-16.408,-13.786],[-15.527,-13.975],[-14.643,-14.148],[-13.756,-14.307],[-12.867,-14.453],[-11.976,-14.589],[-11.083,-14.714],
+      [-10.19,-14.831],[-9.295,-14.94],[-8.4,-15.042],[-7.504,-15.136],[-6.607,-15.222],[-5.709,-15.301],[-4.811,-15.372],[-3.912,-15.435],
+      [-3.012,-15.491],[-2.112,-15.54],[-1.212,-15.581],[-0.312,-15.615],[0.589,-15.642],[1.49,-15.663],[2.391,-15.677],[3.292,-15.687],
+      [4.193,-15.691],[5.095,-15.691],[5.996,-15.687],[6.897,-15.679],[7.798,-15.668],[8.699,-15.653],[9.6,-15.636],[10.501,-15.615],
+      [11.402,-15.59],[12.302,-15.562],[13.203,-15.53],[14.104,-15.494],[15.004,-15.453],[15.904,-15.407],[16.803,-15.353],[17.702,-15.288],
+      [18.599,-15.208],[19.495,-15.11],[20.388,-14.991],[21.276,-14.843],[22.156,-14.653],[23.015,-14.395],[23.833,-14.038],[24.582,-13.558],
+      [25.233,-12.954],[25.769,-12.244],[26.183,-11.455],[26.475,-10.611],[26.66,-9.734],[26.757,-8.841],[26.784,-7.942],[26.755,-7.043],
+      [26.678,-6.146],[26.558,-5.254],[26.402,-4.367],[26.216,-3.486],[26.005,-2.61],[25.774,-1.739],[25.528,-0.872],[25.271,-0.008],
+      [25.005,0.853],[24.728,1.71],[24.437,2.563],[24.128,3.409],[23.795,4.246],[23.435,5.072],[23.045,5.883],[22.621,6.678],
+      [22.163,7.453],[21.667,8.204],[21.132,8.928],[20.557,9.62],[19.94,10.274],[19.28,10.885],[18.577,11.445],[17.83,11.944],
+      [17.045,12.38],[16.227,12.754],[15.386,13.072],[14.528,13.344],[13.659,13.581],[12.782,13.79],[11.901,13.978],[11.016,14.147],
+      [10.128,14.3],[9.238,14.437],[8.345,14.561],[7.451,14.672],[6.555,14.773],[5.659,14.863],[4.761,14.946],[3.863,15.022],
+      [2.965,15.091],[2.066,15.155],[1.167,15.214],[0.267,15.27],[-0.632,15.323],[-1.532,15.373],[-2.432,15.422],[-3.332,15.471]
+    ];
+
+    const DEFAULTS = {
+      mode: 'mark2',
+      centerSpacing: 71.0,
+      baseCurveD: 4.0,
+      wrapDeg: 5.5,
+      pantoDeg: 6.0,
+      clearance: 0.20,
+      grooveDepth: 1.15,
+      grooveWidth: 1.85,
+      rimWallBase: 2.65,
+      rimWallBrow: 3.55,
+      rimDepthBase: 4.30,
+      rimDepthBrow: 5.10,
+      gapWidth: 1.60,
+      gapAngleDeg: 212.0,
+      bridgeHeightY: 6.2,
+      bridgeArchZ: 1.8,
+      bridgeWidthY: 4.8,
+      bridgeDepthZ: 4.6,
+      nosePadDepth: 4.4,
+      lugLength: 6.8,
+      lugReturn: 4.8,
+      templeLength: 140.0,
+      templeEarDrop: 36.0,
+      templeSplayDeg: 3.5,
+      explodeZ: 0.0,
+      showTemples: true,
+      showLenses: true,
+      wireframe: false,
+      showGrid: true,
+    };
+
+    const state = { ...DEFAULTS };
+
+    // ------------------------------------------------------------------
+    // Three.js scene setup
+    // ------------------------------------------------------------------
+    const canvas = document.getElementById('viewport');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f19);
+
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 1200);
+    camera.position.set(82, 42, 148);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 0, -10);
+
+    // Lighting rig tuned for matte-black acetate frames & bevel edges
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.95));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
+    keyLight.position.set(90, 120, 140);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+    rimLight.position.set(-110, 40, -120);
+    scene.add(rimLight);
+    const fillLight = new THREE.DirectionalLight(0xfde68a, 0.55);
+    fillLight.position.set(-70, -60, 110);
+    scene.add(fillLight);
+
+    const grid = new THREE.GridHelper(260, 26, 0x2a3954, 0x182235);
+    grid.position.y = -38;
+    scene.add(grid);
+
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    // Materials
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0x1f2937, roughness: 0.34, metalness: 0.14, side: THREE.FrontSide,
+    });
+    const gapCapHighlightMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8, roughness: 0.35, metalness: 0.25,
+    });
+    const mark1Mat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b, roughness: 0.55, metalness: 0.05, transparent: true, opacity: 0.62,
+    });
+    const lensMat = new THREE.MeshPhysicalMaterial({
+      color: 0xbae6fd, roughness: 0.06, metalness: 0.0,
+      transparent: true, opacity: 0.24, transmission: 0.18,
+      depthWrite: false, side: THREE.DoubleSide,
+    });
+    const lensEdgeMat = new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.75 });
+
+    // ------------------------------------------------------------------
+    // Pure JS Geometry Builders (mirrors Glasses.Mark2/build_glasses_mark2.py)
+    // ------------------------------------------------------------------
+    function mapLensPoint(u, v, side, p) {
+      const ul = side < 0 ? u : -u;
+      const vl = v;
+      let zCurve = 0;
+      if (p.baseCurveD > 0.05) {
+        const R = 530.0 / p.baseCurveD;
+        zCurve = Math.sqrt(Math.max(R * R - (ul * ul + vl * vl), 1.0)) - R;
+      }
+      const wrapRad = p.wrapDeg * Math.PI / 180;
+      let xw, zw;
+      if (side < 0) {
+        const d = ul - 26.8;
+        xw = (p.centerSpacing * 0.5 * side + 26.8) + d * Math.cos(wrapRad);
+        zw = zCurve + d * Math.sin(wrapRad);
+      } else {
+        const d = ul + 26.8;
+        xw = (p.centerSpacing * 0.5 * side - 26.8) + d * Math.cos(wrapRad);
+        zw = zCurve - d * Math.sin(wrapRad);
+      }
+      const panto = p.pantoDeg * Math.PI / 180;
+      const yw = vl * Math.cos(panto);
+      zw += vl * Math.sin(panto);
+      return new THREE.Vector3(xw, yw, zw);
+    }
+
+    function eyeNormal(u, v, side, p) {
+      const eps = 0.25;
+      const du = mapLensPoint(u + eps, v, side, p).sub(mapLensPoint(u - eps, v, side, p));
+      const dv = mapLensPoint(u, v + eps, side, p).sub(mapLensPoint(u, v - eps, side, p));
+      const n = du.cross(dv).normalize();
+      if (n.z < 0) n.negate();
+      return n;
+    }
+
+    function signedVolume(pos) {
+      let vol = 0;
+      for (let i = 0; i < pos.length; i += 9) {
+        const ax = pos[i], ay = pos[i+1], az = pos[i+2];
+        const bx = pos[i+3], by = pos[i+4], bz = pos[i+5];
+        const cx = pos[i+6], cy = pos[i+7], cz = pos[i+8];
+        vol += (ax*(by*cz - bz*cy) + ay*(bz*cx - bx*cz) + az*(bx*cy - by*cx)) / 6;
+      }
+      return vol;
+    }
+
+    function makeGeometry(posArr) {
+      if (signedVolume(posArr) < 0) {
+        for (let i = 0; i < posArr.length; i += 9) {
+          for (let c = 0; c < 3; c++) {
+            const tmp = posArr[i + 3 + c];
+            posArr[i + 3 + c] = posArr[i + 6 + c];
+            posArr[i + 6 + c] = tmp;
+          }
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    function pushTri(arr, a, b, c) {
+      arr.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    }
+
+    function stitchRings(rings, closedLoop = false) {
+      const pos = [];
+      const capPos = [];
+      const m = rings.length;
+      const k = rings[0].length;
+      const limit = closedLoop ? m : m - 1;
+      for (let i = 0; i < limit; i++) {
+        const r0 = rings[i];
+        const r1 = rings[(i + 1) % m];
+        for (let j = 0; j < k; j++) {
+          const jn = (j + 1) % k;
+          pushTri(pos, r0[j], r1[j], r1[jn]);
+          pushTri(pos, r0[j], r1[jn], r0[jn]);
+        }
+      }
+      if (!closedLoop) {
+        const c0 = new THREE.Vector3();
+        rings[0].forEach(v => c0.add(v)); c0.divideScalar(k);
+        for (let j = 0; j < k; j++) {
+          const jn = (j + 1) % k;
+          pushTri(capPos, c0, rings[0][j], rings[0][jn]);
+        }
+        const c1 = new THREE.Vector3();
+        rings[m-1].forEach(v => c1.add(v)); c1.divideScalar(k);
+        for (let j = 0; j < k; j++) {
+          const jn = (j + 1) % k;
+          pushTri(capPos, c1, rings[m-1][jn], rings[m-1][j]);
+        }
+      }
+      return { body: pos, caps: capPos };
+    }
+
+    function buildRim(side, p, flatMode = false) {
+      const pts = OUTLINE_2D;
+      const n = pts.length;
+      const normals2d = [];
+      for (let i = 0; i < n; i++) {
+        const prev = pts[(i - 1 + n) % n];
+        const next = pts[(i + 1) % n];
+        const tx = next[0] - prev[0], ty = next[1] - prev[1];
+        const tl = Math.hypot(tx, ty) || 1;
+        normals2d.push([ty / tl, -tx / tl]);
+      }
+
+      const useGap = !flatMode && p.gapWidth > 0.05;
+      const keep = new Array(n).fill(true);
+      if (useGap) {
+        const targetRad = p.gapAngleDeg * Math.PI / 180;
+        let bestI = 0, bestDiff = 1e9;
+        for (let i = 0; i < n; i++) {
+          const ang = Math.atan2(pts[i][1], pts[i][0]);
+          const diff = Math.abs(Math.atan2(Math.sin(ang - targetRad), Math.cos(ang - targetRad)));
+          if (diff < bestDiff) { bestDiff = diff; bestI = i; }
+        }
+        const half = p.gapWidth * 0.5;
+        keep[bestI] = false;
+        let dist = 0, idx = bestI;
+        while (dist < half) {
+          const nxt = (idx + 1) % n;
+          dist += Math.hypot(pts[nxt][0] - pts[idx][0], pts[nxt][1] - pts[idx][1]);
+          if (dist <= half) keep[nxt] = false;
+          idx = nxt;
+        }
+        dist = 0; idx = bestI;
+        while (dist < half) {
+          const prv = (idx - 1 + n) % n;
+          dist += Math.hypot(pts[prv][0] - pts[idx][0], pts[prv][1] - pts[idx][1]);
+          if (dist <= half) keep[prv] = false;
+          idx = prv;
+        }
+      }
+
+      let ordered = [];
+      if (useGap && keep.some(v => !v)) {
+        let start = keep.findIndex((v, i) => v && !keep[(i - 1 + n) % n]);
+        let i = start;
+        while (keep[i]) { ordered.push(i); i = (i + 1) % n; }
+      } else {
+        ordered = Array.from({ length: n }, (_, i) => i);
+      }
+
+      const effP = flatMode ? { ...p, baseCurveD: 0, wrapDeg: 0, pantoDeg: 0 } : p;
+      const rings = [];
+      for (let posIdx = 0; posIdx < ordered.length; posIdx++) {
+        const i = ordered[posIdx];
+        const [u, v] = pts[i];
+        const [nu, nv] = normals2d[i];
+
+        let profile;
+        if (flatMode) {
+          // ChatGPT Mark 1: flat slab extrusion with rear shelf lip
+          const cl = 0.15, wall = 2.5, d = 4.5, lipW = 0.65, lipD = 0.8;
+          profile = [
+            [cl - lipW, -d/2],
+            [cl - lipW, -d/2 + lipD],
+            [cl, -d/2 + lipD],
+            [cl, d/2],
+            [cl + wall, d/2],
+            [cl + wall, -d/2],
+          ];
+        } else {
+          const topT = Math.max(0, Math.min(1, (v + 12) / 28));
+          const outerT = Math.max(0, Math.min(1, (-u - 6) / 21)) * topT;
+          const sculpt = Math.min(1, 0.65 * Math.pow(topT, 1.35) + 0.35 * outerT);
+          const wall = p.rimWallBase + (p.rimWallBrow - p.rimWallBase) * sculpt;
+          const depth = p.rimDepthBase + (p.rimDepthBrow - p.rimDepthBase) * sculpt;
+          const inTip = useGap && (posIdx < 2 || posIdx >= ordered.length - 2);
+          const gd = p.grooveDepth * (inTip ? 0.85 : 1.0);
+          const gw = p.grooveWidth * 0.5;
+          const cl = p.clearance;
+          const zf = depth * 0.44;
+          const zb = -depth * 0.56;
+          const ch = 0.65;
+          profile = [
+            [cl, -gw],
+            [cl + gd, 0],
+            [cl, gw],
+            [cl, zf - 0.35],
+            [cl + 0.45, zf],
+            [cl + wall - ch, zf],
+            [cl + wall, zf - ch],
+            [cl + wall, zb + ch],
+            [cl + wall - ch, zb],
+            [cl + 0.45, zb],
+            [cl, zb + 0.35],
+          ];
+        }
+
+        const surfN = flatMode ? new THREE.Vector3(0, 0, 1) : eyeNormal(u, v, side, effP);
+        const ring = profile.map(([rOff, zOff]) => {
+          const pt = mapLensPoint(u + nu * rOff, v + nv * rOff, side, effP);
+          return pt.addScaledVector(surfN, zOff);
+        });
+        rings.push(ring);
+      }
+
+      const closed = !useGap || keep.every(Boolean);
+      return stitchRings(rings, closed);
+    }
+
+    function buildBridge(p, flatMode = false) {
+      const effP = flatMode ? { ...p, baseCurveD: 0, wrapDeg: 0, pantoDeg: 0 } : p;
+      const rings = [];
+      const xSpan = p.centerSpacing * 0.5 - 23.0;
+      const steps = 22, k = 12;
+      for (let i = 0; i <= steps; i++) {
+        const s = (i / steps) * 2 - 1;
+        const arch = 1 - s * s;
+        const cx = s * xSpan;
+        const cy = flatMode ? 4.0 : (p.bridgeHeightY + 1.35 * arch);
+        const edgePt = mapLensPoint(25.2, flatMode ? 4.0 : p.bridgeHeightY, -1, effP);
+        const cz = flatMode ? 0 : (edgePt.z + p.bridgeArchZ * arch);
+        const ry = (p.bridgeWidthY * 0.5) * (0.86 + 0.24 * (1 - arch));
+        const rz = (p.bridgeDepthZ * 0.5) * (0.95 + 0.12 * (1 - arch));
+        const ring = [];
+        for (let j = 0; j < k; j++) {
+          const ang = (j / k) * Math.PI * 2;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          ring.push(new THREE.Vector3(
+            cx,
+            cy + Math.sign(ca) * Math.pow(Math.abs(ca), 0.72) * ry,
+            cz + Math.sign(sa) * Math.pow(Math.abs(sa), 0.72) * rz,
+          ));
+        }
+        rings.push(ring);
+      }
+      return stitchRings(rings, false);
+    }
+
+    function buildNosePad(side, p) {
+      const basePt = mapLensPoint(26.6, -2.5, side, p);
+      const rings = [];
+      const steps = 10, k = 10;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const cx = basePt.x - side * (0.6 + 2.1 * t);
+        const cy = basePt.y - 1.2 * t - 2.0 * Math.pow(t, 1.6);
+        const cz = basePt.z - 0.8 - p.nosePadDepth * Math.pow(t, 1.15);
+        const ry = 3.8 * (1 - 0.48 * t) + 0.5;
+        const rx = 1.45 * (1 - 0.25 * t);
+        const rz = 1.55 * (1 - 0.30 * t);
+        const ring = [];
+        for (let j = 0; j < k; j++) {
+          const ang = (j / k) * Math.PI * 2;
+          ring.push(new THREE.Vector3(
+            cx + Math.cos(ang) * rx,
+            cy + Math.sin(ang) * ry,
+            cz + Math.cos(ang) * rz * 0.4,
+          ));
+        }
+        rings.push(ring);
+      }
+      return stitchRings(rings, false);
+    }
+
+    function buildLug(side, p) {
+      const anchor = mapLensPoint(-26.2, 8.8, side, p);
+      const rings = [];
+      const steps = 12, k = 12;
+      let hingePos = new THREE.Vector3();
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const cx = anchor.x + side * (p.lugLength * t);
+        const cy = anchor.y + 0.6 * Math.sin(t * Math.PI);
+        const cz = anchor.z - p.lugReturn * Math.pow(t, 1.7);
+        if (i === steps) hingePos = new THREE.Vector3(cx, cy, cz);
+        const ry = 3.05 * (1 - 0.14 * t);
+        const rz = 2.55 * (1 + 0.10 * t);
+        const ring = [];
+        for (let j = 0; j < k; j++) {
+          const ang = (j / k) * Math.PI * 2;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          ring.push(new THREE.Vector3(
+            cx,
+            cy + Math.sign(ca) * Math.pow(Math.abs(ca), 0.70) * ry,
+            cz + Math.sign(sa) * Math.pow(Math.abs(sa), 0.70) * rz,
+          ));
+        }
+        rings.push(ring);
+      }
+      return { mesh: stitchRings(rings, false), hingePos };
+    }
+
+    function buildTemple(side, hingePos, p) {
+      const rings = [];
+      const steps = 36, k = 12;
+      const L = p.templeLength;
+      const splay = p.templeSplayDeg * Math.PI / 180;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const zBack = L * t * 0.90;
+        const bowX = side * (3.2 * Math.sin(t * Math.PI * 0.85) - 6.5 * Math.pow(t, 2.4));
+        const cx = hingePos.x + bowX - side * (Math.sin(splay) * zBack * 0.25);
+        let cz = hingePos.z - zBack;
+        let cy;
+        if (t < 0.68) {
+          cy = hingePos.y - 1.5 * t;
+        } else {
+          const u = (t - 0.68) / 0.32;
+          cy = hingePos.y - 1.02 - p.templeEarDrop * Math.pow(u, 1.65);
+          cz += 10.0 * Math.pow(u, 2.1);
+        }
+        let ry, rx;
+        if (t < 0.15) { ry = 3.1 - 2.0 * t; rx = 1.85; }
+        else if (t < 0.72) { const u = (t - 0.15) / 0.57; ry = 2.8 - 1.15 * u; rx = 1.85 - 0.55 * u; }
+        else { const u = (t - 0.72) / 0.28; ry = 1.65 + 1.55 * Math.sin(u * Math.PI * 0.88); rx = 1.30 + 0.55 * Math.sin(u * Math.PI * 0.75); }
+        const ring = [];
+        for (let j = 0; j < k; j++) {
+          const ang = (j / k) * Math.PI * 2;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          ring.push(new THREE.Vector3(
+            cx + Math.sign(ca) * Math.pow(Math.abs(ca), 0.78) * rx,
+            cy + Math.sign(sa) * Math.pow(Math.abs(sa), 0.72) * ry,
+            cz,
+          ));
+        }
+        rings.push(ring);
+      }
+      return stitchRings(rings, false);
+    }
+
+    function buildGhostLens(side, p) {
+      const center = mapLensPoint(0, 0, side, p);
+      const pos = [];
+      const edgePts = [];
+      const n = OUTLINE_2D.length;
+      const zOff = p.explodeZ;
+      for (let i = 0; i < n; i++) {
+        const p0 = mapLensPoint(OUTLINE_2D[i][0], OUTLINE_2D[i][1], side, p);
+        const p1 = mapLensPoint(OUTLINE_2D[(i + 1) % n][0], OUTLINE_2D[(i + 1) % n][1], side, p);
+        p0.z += zOff; p1.z += zOff;
+        const c = center.clone(); c.z += zOff;
+        pushTri(pos, c, p0, p1);
+        edgePts.push(p0.clone());
+      }
+      edgePts.push(edgePts[0].clone());
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.computeVertexNormals();
+      const group = new THREE.Group();
+      group.add(new THREE.Mesh(geo, lensMat));
+      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgePts), lensEdgeMat));
+      return group;
+    }
+
+    // ------------------------------------------------------------------
+    // Binary STL exporter straight from browser geometry
+    // ------------------------------------------------------------------
+    function exportBinarySTL(positionsArray, filename) {
+      const triCount = positionsArray.length / 9;
+      const buffer = new ArrayBuffer(84 + triCount * 50);
+      const view = new DataView(buffer);
+      const header = 'Frontier.Glasses Mark 2 Export (mm)';
+      for (let i = 0; i < 80; i++) view.setUint8(i, i < header.length ? header.charCodeAt(i) : 32);
+      view.setUint32(80, triCount, true);
+      let off = 84;
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      const ab = new THREE.Vector3(), ac = new THREE.Vector3(), n = new THREE.Vector3();
+      for (let i = 0; i < positionsArray.length; i += 9) {
+        a.set(positionsArray[i], positionsArray[i+1], positionsArray[i+2]);
+        b.set(positionsArray[i+3], positionsArray[i+4], positionsArray[i+5]);
+        c.set(positionsArray[i+6], positionsArray[i+7], positionsArray[i+8]);
+        ab.subVectors(b, a); ac.subVectors(c, a); n.crossVectors(ab, ac).normalize();
+        view.setFloat32(off, n.x, true); view.setFloat32(off+4, n.y, true); view.setFloat32(off+8, n.z, true); off += 12;
+        for (const v of [a, b, c]) {
+          view.setFloat32(off, v.x, true); view.setFloat32(off+4, v.y, true); view.setFloat32(off+8, v.z, true); off += 12;
+        }
+        view.setUint16(off, 0, true); off += 2;
+      }
+      const blob = new Blob([buffer], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = filename; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // ------------------------------------------------------------------
+    // Rebuild scene from current parameters
+    // ------------------------------------------------------------------
+    let lastFrontSTL = [];
+    let lastLeftRimSTL = [];
+
+    function clearGroup(g) {
+      while (g.children.length) {
+        const ch = g.children[0];
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.children?.length) clearGroup(ch);
+        g.remove(ch);
+      }
+    }
+
+    function rebuild() {
+      clearGroup(rootGroup);
+      frameMat.wireframe = state.wireframe;
+      mark1Mat.wireframe = state.wireframe;
+      grid.visible = state.showGrid;
+
+      let triTotal = 0;
+
+      if (state.mode === 'mark2' || state.mode === 'compare') {
+        const rimL = buildRim(-1, state, false);
+        const rimR = buildRim(+1, state, false);
+        const bridge = buildBridge(state, false);
+        const padL = buildNosePad(-1, state);
+        const padR = buildNosePad(+1, state);
+        const lugL = buildLug(-1, state);
+        const lugR = buildLug(+1, state);
+
+        const bodyArr = [
+          ...rimL.body, ...rimL.caps,
+          ...rimR.body, ...rimR.caps,
+          ...bridge.body, ...bridge.caps,
+          ...padL.body, ...padL.caps,
+          ...padR.body, ...padR.caps,
+          ...lugL.mesh.body, ...lugL.mesh.caps,
+          ...lugR.mesh.body, ...lugR.mesh.caps,
+        ];
+        lastFrontSTL = bodyArr;
+        lastLeftRimSTL = [...rimL.body, ...rimL.caps];
+
+        const bodyGeo = makeGeometry(bodyArr);
+        rootGroup.add(new THREE.Mesh(bodyGeo, frameMat));
+        triTotal += bodyArr.length / 9;
+
+        // Highlight split-gap cut faces in subtle cyan so they pop immediately
+        if (rimL.caps.length + rimR.caps.length > 0) {
+          const gapGeo = makeGeometry([...rimL.caps, ...rimR.caps]);
+          const gapMesh = new THREE.Mesh(gapGeo, gapCapHighlightMat);
+          gapMesh.scale.setScalar(1.001);
+          rootGroup.add(gapMesh);
+        }
+
+        if (state.showTemples) {
+          const tL = buildTemple(-1, lugL.hingePos, state);
+          const tR = buildTemple(+1, lugR.hingePos, state);
+          const tArr = [...tL.body, ...tL.caps, ...tR.body, ...tR.caps];
+          rootGroup.add(new THREE.Mesh(makeGeometry(tArr), frameMat));
+          triTotal += tArr.length / 9;
+        }
+
+        if (state.showLenses) {
+          rootGroup.add(buildGhostLens(-1, state));
+          rootGroup.add(buildGhostLens(+1, state));
+        }
+      }
+
+      if (state.mode === 'mark1' || state.mode === 'compare') {
+        const m1L = buildRim(-1, state, true);
+        const m1R = buildRim(+1, state, true);
+        const m1B = buildBridge(state, true);
+        const m1Arr = [...m1L.body, ...m1L.caps, ...m1R.body, ...m1R.caps, ...m1B.body, ...m1B.caps];
+        const m1Mesh = new THREE.Mesh(makeGeometry(m1Arr), mark1Mat);
+        if (state.mode === 'compare') m1Mesh.position.z = 2.5;
+        rootGroup.add(m1Mesh);
+        triTotal += m1Arr.length / 9;
+      }
+
+      const R = state.baseCurveD > 0.05 ? (530.0 / state.baseCurveD).toFixed(1) : '∞';
+      const sag = state.baseCurveD > 0.05
+        ? ((530.0 / state.baseCurveD) - Math.sqrt(Math.pow(530.0 / state.baseCurveD, 2) - 27*27)).toFixed(2)
+        : '0.00';
+      document.getElementById('geomReadout').innerHTML =
+        `Tris: <strong>${Math.round(triTotal).toLocaleString()}</strong> · Base R: <strong>${R}mm</strong> · Sag: <strong>${sag}mm</strong> · Gap: <strong>${state.gapWidth.toFixed(1)}mm</strong>`;
+    }
+
+    // ------------------------------------------------------------------
+    // Camera presets
+    // ------------------------------------------------------------------
+    function setCam(name) {
+      if (name === 'hero')  { camera.position.set(82, 42, 148); controls.target.set(0, 0, -10); }
+      if (name === 'front') { camera.position.set(0, 2, 175); controls.target.set(0, 0, 0); }
+      if (name === 'top')   { camera.position.set(0, 185, 8); controls.target.set(0, 0, -35); }
+      if (name === 'side')  { camera.position.set(175, 4, -30); controls.target.set(0, 0, -35); }
+      if (name === 'rear')  { camera.position.set(0, 12, -145); controls.target.set(0, 0, 0); }
+      if (name === 'gap') {
+        const pt = mapLensPoint(-24, -10, -1, state);
+        controls.target.copy(pt);
+        camera.position.set(pt.x - 22, pt.y - 10, pt.z + 32);
+      }
+      controls.update();
+    }
+
+    // ------------------------------------------------------------------
+    // UI bindings
+    // ------------------------------------------------------------------
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('on'));
+        btn.classList.add('on');
+        state.mode = btn.dataset.mode;
+        rebuild();
+      });
+    });
+
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => setCam(btn.dataset.cam));
+    });
+
+    const toggleBind = (id, key) => {
+      const el = document.getElementById(id);
+      el.addEventListener('click', () => {
+        state[key] = !state[key];
+        el.classList.toggle('on', state[key]);
+        rebuild();
+      });
+    };
+    toggleBind('togTemples', 'showTemples');
+    toggleBind('togLenses', 'showLenses');
+    toggleBind('togWire', 'wireframe');
+    toggleBind('togGrid', 'showGrid');
+
+    function bindRange(id, labelId, key, fmt) {
+      const el = document.getElementById(id);
+      const lbl = document.getElementById(labelId);
+      const upd = () => {
+        state[key] = parseFloat(el.value);
+        lbl.textContent = fmt(state[key]);
+        rebuild();
+      };
+      el.addEventListener('input', upd);
+    }
+    bindRange('inGap', 'valGap', 'gapWidth', v => v === 0 ? 'Closed (0 mm)' : `${v.toFixed(2)} mm`);
+    bindRange('inBase', 'valBase', 'baseCurveD', v => v === 0 ? '0.0 D (Flat)' : `${v.toFixed(1)} D (R=${(530/v).toFixed(1)}mm)`);
+    bindRange('inWrap', 'valWrap', 'wrapDeg', v => `${v.toFixed(1)}°`);
+    bindRange('inPanto', 'valPanto', 'pantoDeg', v => `${v.toFixed(1)}°`);
+    bindRange('inGroove', 'valGroove', 'grooveDepth', v => `${v.toFixed(2)} mm`);
+    bindRange('inExplode', 'valExplode', 'explodeZ', v => `${v > 0 ? '+' : ''}${v} mm`);
+
+    document.getElementById('inGapPos').addEventListener('change', (e) => {
+      state.gapAngleDeg = parseFloat(e.target.value);
+      rebuild();
+    });
+
+    document.getElementById('exportFrontBtn').addEventListener('click', () => {
+      if (lastFrontSTL.length) exportBinarySTL(lastFrontSTL, `rb5277_mark2_front_gap${state.gapWidth.toFixed(1)}.stl`);
+    });
+    document.getElementById('exportRimBtn').addEventListener('click', () => {
+      if (lastLeftRimSTL.length) exportBinarySTL(lastLeftRimSTL, `rb5277_mark2_test_rim_gap${state.gapWidth.toFixed(1)}.stl`);
+    });
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      Object.assign(state, DEFAULTS);
+      document.getElementById('inGap').value = state.gapWidth;
+      document.getElementById('valGap').textContent = `${state.gapWidth.toFixed(2)} mm`;
+      document.getElementById('inGapPos').value = String(state.gapAngleDeg);
+      document.getElementById('inBase').value = state.baseCurveD;
+      document.getElementById('valBase').textContent = `${state.baseCurveD.toFixed(1)} D (R=${(530/state.baseCurveD).toFixed(1)}mm)`;
+      document.getElementById('inWrap').value = state.wrapDeg;
+      document.getElementById('valWrap').textContent = `${state.wrapDeg.toFixed(1)}°`;
+      document.getElementById('inPanto').value = state.pantoDeg;
+      document.getElementById('valPanto').textContent = `${state.pantoDeg.toFixed(1)}°`;
+      document.getElementById('inGroove').value = state.grooveDepth;
+      document.getElementById('valGroove').textContent = `${state.grooveDepth.toFixed(2)} mm`;
+      document.getElementById('inExplode').value = state.explodeZ;
+      document.getElementById('valExplode').textContent = '0 mm';
+      setCam('hero');
+      rebuild();
+    });
+
+    // Resize & render loop
+    function resize() {
+      const w = canvas.parentElement.clientWidth;
+      const h = canvas.parentElement.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+    rebuild();
+
+    (function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+  </script>
+</body>
+</html>
