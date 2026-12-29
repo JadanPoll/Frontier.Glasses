@@ -1,6 +1,6 @@
 # Eyeglass reference images
 
-Original user-provided photos for the Ray-Ban RB 5277 frame and its prescription lenses, plus later fit experiments.
+Original user-provided photos for the Ray-Ban RB 5277 frame and its prescription lenses, plus later fit experiments. Images retain their original 2048 × 1536 pixel dimensions and were JPEG-re-encoded for repository upload.
 
 ## Dot-name groups
 
