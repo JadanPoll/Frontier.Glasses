@@ -1,0 +1,181 @@
+{
+  "version": "3.0.0",
+  "model": "Ray-Ban RB5277 54\u25a117-140 Mark 3 (Modular Filament-Pin Hinge)",
+  "contour_source": "Images/RayBan.RB5277.Lens.02.LooseOnCard.jpg",
+  "contour_mm": [
+    53.754,
+    32.098
+  ],
+  "params": {
+    "center_spacing": 71.0,
+    "base_curve_d": 4.0,
+    "wrap_deg": 5.5,
+    "panto_deg": 6.0,
+    "clearance": 0.22,
+    "groove_depth": 1.15,
+    "groove_width": 1.9,
+    "rim_wall_base": 2.75,
+    "rim_wall_brow": 3.65,
+    "rim_depth_base": 4.4,
+    "rim_depth_brow": 5.2,
+    "gap_enabled": true,
+    "gap_width": 1.6,
+    "gap_angle_deg": 212.0,
+    "bridge_height_y": 6.4,
+    "bridge_arch_z": 1.8,
+    "bridge_width_y": 4.9,
+    "bridge_depth_z": 4.7,
+    "nose_pad_depth": 4.4,
+    "lug_length": 6.6,
+    "lug_return": 4.8,
+    "hinge_outer_r": 2.85,
+    "hinge_pin_r": 1.0,
+    "hinge_ear_h": 2.1,
+    "hinge_slot_h": 3.1,
+    "hinge_center_h": 2.7,
+    "temple_length": 140.0,
+    "temple_ear_drop": 36.0,
+    "temple_splay_deg": 3.2,
+    "bridge_segments": 24,
+    "temple_segments": 36,
+    "hinge_radial_segs": 28
+  },
+  "hinge_left": [
+    -68.255,
+    8.951,
+    -11.937
+  ],
+  "hinge_right": [
+    68.255,
+    8.951,
+    -11.937
+  ],
+  "meshes": [
+    {
+      "name": "rb5277_mark3_front.stl",
+      "triangles": 9580,
+      "volume_mm3": 5266.5,
+      "degenerate": 0,
+      "bbox_min": [
+        -71.21,
+        -19.2,
+        -14.79
+      ],
+      "bbox_max": [
+        71.21,
+        19.52,
+        1.96
+      ],
+      "size_mm": [
+        142.41,
+        38.72,
+        16.75
+      ]
+    },
+    {
+      "name": "rb5277_mark3_temple_left.stl",
+      "triangles": 1112,
+      "volume_mm3": 1544.6,
+      "degenerate": 0,
+      "bbox_min": [
+        -71.37,
+        -30.22,
+        -127.54
+      ],
+      "bbox_max": [
+        -59.96,
+        11.62,
+        -9.09
+      ],
+      "size_mm": [
+        11.41,
+        41.84,
+        118.45
+      ]
+    },
+    {
+      "name": "rb5277_mark3_temple_right.stl",
+      "triangles": 1112,
+      "volume_mm3": 1544.6,
+      "degenerate": 0,
+      "bbox_min": [
+        59.96,
+        -30.22,
+        -127.54
+      ],
+      "bbox_max": [
+        71.37,
+        11.62,
+        -9.09
+      ],
+      "size_mm": [
+        11.41,
+        41.84,
+        118.45
+      ]
+    },
+    {
+      "name": "rb5277_mark3_test_rim_left.stl",
+      "triangles": 3498,
+      "volume_mm3": 2023.9,
+      "degenerate": 0,
+      "bbox_min": [
+        -65.75,
+        -19.2,
+        -12.13
+      ],
+      "bbox_max": [
+        -5.17,
+        19.52,
+        0.88
+      ],
+      "size_mm": [
+        60.58,
+        38.72,
+        13.01
+      ]
+    },
+    {
+      "name": "rb5277_mark3_hinge_test.stl",
+      "triangles": 696,
+      "volume_mm3": 541.8,
+      "degenerate": 0,
+      "bbox_min": [
+        -21.0,
+        -3.65,
+        -2.85
+      ],
+      "bbox_max": [
+        21.0,
+        3.65,
+        2.85
+      ],
+      "size_mm": [
+        42.0,
+        7.3,
+        5.7
+      ]
+    },
+    {
+      "name": "rb5277_mark3_assembly.stl",
+      "triangles": 11804,
+      "volume_mm3": 8355.7,
+      "degenerate": 0,
+      "bbox_min": [
+        -71.37,
+        -30.22,
+        -127.54
+      ],
+      "bbox_max": [
+        71.37,
+        19.52,
+        1.96
+      ],
+      "size_mm": [
+        142.74,
+        49.74,
+        129.5
+      ]
+    }
+  ]
+}

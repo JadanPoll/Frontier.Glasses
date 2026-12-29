@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Frontier.Glasses — Mark 2 3D Viewer</title>
+  <title>Frontier.Glasses — Mark 3 3D Viewer</title>
   <script src="./version.js" defer></script>
   <style>
     :root {
@@ -55,12 +55,12 @@
     #viewport { width: 100%; height: 100%; display: block; }
 
     .panel {
-      position: absolute; top: 12px; right: 12px; width: 284px;
+      position: absolute; top: 12px; right: 12px; width: 290px;
       max-height: calc(100% - 24px); overflow-y: auto;
-      background: rgba(18, 25, 38, 0.90);
+      background: rgba(18, 25, 38, 0.91);
       backdrop-filter: blur(10px);
       border: 1px solid var(--line); border-radius: 12px;
-      padding: 12px; display: flex; flex-direction: column; gap: 11px;
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
       z-index: 5;
     }
@@ -81,17 +81,17 @@
 
     .hud {
       position: absolute; left: 12px; bottom: 12px;
-      background: rgba(18, 25, 38, 0.85);
+      background: rgba(18, 25, 38, 0.86);
       backdrop-filter: blur(8px);
       border: 1px solid var(--line); border-radius: 10px;
       padding: 8px 11px; font-size: 11px; line-height: 1.5;
-      pointer-events: none; max-width: 340px;
+      pointer-events: none; max-width: 390px;
     }
     .hud strong { color: var(--accent); }
 
     .mode-pill {
       position: absolute; left: 12px; top: 12px;
-      display: flex; gap: 6px; z-index: 5;
+      display: flex; gap: 6px; z-index: 5; flex-wrap: wrap;
     }
     @media (max-width: 720px) {
       .panel { top: auto; bottom: 10px; right: 10px; left: 10px; width: auto; max-height: 44vh; }
@@ -104,8 +104,8 @@
     <header>
       <div class="row">
         <strong style="font-size:14px;">Frontier.Glasses</strong>
-        <span class="muted">RB5277 54□17-140</span>
-        <span data-version-badge class="badge mono" title="Click to check latest commit on GitHub" onclick="window.checkLatestGlassesCommit?.()">v2.0.0</span>
+        <span class="muted">RB5277 54□17-140 · Photo-Traced Mark 3</span>
+        <span data-version-badge class="badge mono" title="Click to check latest commit on GitHub" onclick="window.checkLatestGlassesCommit?.()">v3.0.0</span>
       </div>
       <div class="row">
         <button id="exportFrontBtn" class="btn primary">↓ Front STL</button>
@@ -118,14 +118,14 @@
       <canvas id="viewport"></canvas>
 
       <div class="mode-pill">
-        <button data-mode="mark2" class="btn on mode-btn">Mark 2 (3D Contoured)</button>
+        <button data-mode="mark3" class="btn on mode-btn">Mark 3 (Photo-Traced + Modular)</button>
         <button data-mode="mark1" class="btn mode-btn">Mark 1 (ChatGPT Flat)</button>
         <button data-mode="compare" class="btn mode-btn">Overlay Compare</button>
       </div>
 
       <div class="hud mono" id="hudStats">
         <div><strong>Drag</strong> rotate · <strong>Scroll</strong> zoom · <strong>Right-drag</strong> pan</div>
-        <div id="geomReadout">Initializing 3D geometry...</div>
+        <div id="geomReadout">Initializing Mark 3 geometry...</div>
       </div>
 
       <aside class="panel">
@@ -135,7 +135,7 @@
             <button class="btn" data-cam="hero">3/4 Hero</button>
             <button class="btn" data-cam="front">Front</button>
             <button class="btn" data-cam="top">Top Wrap</button>
-            <button class="btn" data-cam="side">Side Panto</button>
+            <button class="btn" data-cam="hinge">Hinge Zoom</button>
             <button class="btn" data-cam="gap">Split Gap</button>
             <button class="btn" data-cam="rear">Rear Groove</button>
           </div>
@@ -146,10 +146,23 @@
         <div>
           <div class="sec-title">Layers</div>
           <div class="toggle-grid">
-            <button class="btn on" id="togTemples">Temples</button>
+            <button class="btn on" id="togTemples">Modular Temples</button>
+            <button class="btn on" id="togPins">1.75mm Pins</button>
             <button class="btn on" id="togLenses">Ghost Lenses</button>
             <button class="btn" id="togWire">Wireframe</button>
-            <button class="btn on" id="togGrid">Grid</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div>
+          <div class="sec-title">Modular Hinge Action</div>
+          <div class="slider-row">
+            <div class="slider-head"><span>Fold Temples</span><span class="mono" id="valFold">0° (Open)</span></div>
+            <input type="range" id="inFold" min="0" max="90" step="1" value="0" />
+          </div>
+          <div class="muted" style="margin-top:4px; line-height:1.35;">
+            3-knuckle barrel hinge with <strong>Ø2.00 mm</strong> bore for raw <strong>1.75 mm filament</strong> pin + hard open stop.
           </div>
         </div>
 
@@ -214,67 +227,71 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // Exact resampled traced RB5277 lens outline (53.56 × 31.39 mm, CCW) from Glasses.Mark1
-    const OUTLINE_2D = [
-      [-4.232,15.519],[-5.132,15.565],[-6.032,15.607],[-6.932,15.643],[-7.833,15.671],[-8.734,15.689],[-9.635,15.695],[-10.536,15.687],
-      [-11.437,15.663],[-12.337,15.619],[-13.235,15.552],[-14.131,15.458],[-15.023,15.333],[-15.908,15.172],[-16.786,14.969],[-17.65,14.72],
-      [-18.497,14.416],[-19.318,14.051],[-20.105,13.619],[-20.849,13.118],[-21.539,12.544],[-22.162,11.9],[-22.709,11.19],[-23.18,10.427],
-      [-23.585,9.624],[-23.937,8.796],[-24.251,7.952],[-24.54,7.098],[-24.809,6.238],[-25.066,5.375],[-25.314,4.508],[-25.559,3.641],
-      [-25.802,2.773],[-26.039,1.904],[-26.262,1.031],[-26.459,0.152],[-26.618,-0.734],[-26.728,-1.627],[-26.78,-2.524],[-26.77,-3.424],
-      [-26.699,-4.32],[-26.571,-5.211],[-26.392,-6.093],[-26.16,-6.962],[-25.865,-7.81],[-25.492,-8.625],[-25.026,-9.389],[-24.463,-10.083],
-      [-23.814,-10.7],[-23.099,-11.241],[-22.337,-11.716],[-21.54,-12.133],[-20.718,-12.499],[-19.877,-12.82],[-19.022,-13.102],[-18.157,-13.353],
-      [-17.285,-13.58],[-16.408,-13.786],[-15.527,-13.975],[-14.643,-14.148],[-13.756,-14.307],[-12.867,-14.453],[-11.976,-14.589],[-11.083,-14.714],
-      [-10.19,-14.831],[-9.295,-14.94],[-8.4,-15.042],[-7.504,-15.136],[-6.607,-15.222],[-5.709,-15.301],[-4.811,-15.372],[-3.912,-15.435],
-      [-3.012,-15.491],[-2.112,-15.54],[-1.212,-15.581],[-0.312,-15.615],[0.589,-15.642],[1.49,-15.663],[2.391,-15.677],[3.292,-15.687],
-      [4.193,-15.691],[5.095,-15.691],[5.996,-15.687],[6.897,-15.679],[7.798,-15.668],[8.699,-15.653],[9.6,-15.636],[10.501,-15.615],
-      [11.402,-15.59],[12.302,-15.562],[13.203,-15.53],[14.104,-15.494],[15.004,-15.453],[15.904,-15.407],[16.803,-15.353],[17.702,-15.288],
-      [18.599,-15.208],[19.495,-15.11],[20.388,-14.991],[21.276,-14.843],[22.156,-14.653],[23.015,-14.395],[23.833,-14.038],[24.582,-13.558],
-      [25.233,-12.954],[25.769,-12.244],[26.183,-11.455],[26.475,-10.611],[26.66,-9.734],[26.757,-8.841],[26.784,-7.942],[26.755,-7.043],
-      [26.678,-6.146],[26.558,-5.254],[26.402,-4.367],[26.216,-3.486],[26.005,-2.61],[25.774,-1.739],[25.528,-0.872],[25.271,-0.008],
-      [25.005,0.853],[24.728,1.71],[24.437,2.563],[24.128,3.409],[23.795,4.246],[23.435,5.072],[23.045,5.883],[22.621,6.678],
-      [22.163,7.453],[21.667,8.204],[21.132,8.928],[20.557,9.62],[19.94,10.274],[19.28,10.885],[18.577,11.445],[17.83,11.944],
-      [17.045,12.38],[16.227,12.754],[15.386,13.072],[14.528,13.344],[13.659,13.581],[12.782,13.79],[11.901,13.978],[11.016,14.147],
-      [10.128,14.3],[9.238,14.437],[8.345,14.561],[7.451,14.672],[6.555,14.773],[5.659,14.863],[4.761,14.946],[3.863,15.022],
-      [2.965,15.091],[2.066,15.155],[1.167,15.214],[0.267,15.27],[-0.632,15.323],[-1.532,15.373],[-2.432,15.422],[-3.332,15.471]
+    // Homography-rectified upright vector contour traced directly from Images/RayBan.RB5277.Lens.02.LooseOnCard.jpg
+    // True dimensions: 53.75 x 32.10 mm, area = 1520.9 mm^2 (CCW, brow on +Y)
+    const OUTLINE_MARK3 = [
+      [-26.809,0.145],[-26.841,-0.777],[-26.87,-1.698],[-26.881,-2.62],[-26.859,-3.542],[-26.792,-4.462],[-26.68,-5.377],[-26.532,-6.287],
+      [-26.349,-7.19],[-26.119,-8.083],[-25.84,-8.962],[-25.518,-9.825],[-25.147,-10.669],[-24.702,-11.477],[-24.162,-12.222],[-23.51,-12.873],
+      [-22.764,-13.414],[-21.957,-13.858],[-21.116,-14.237],[-20.254,-14.563],[-19.373,-14.836],[-18.48,-15.065],[-17.579,-15.26],[-16.673,-15.428],
+      [-15.761,-15.569],[-14.846,-15.682],[-13.929,-15.774],[-13.01,-15.846],[-12.09,-15.903],[-11.169,-15.95],[-10.247,-15.988],[-9.326,-16.016],
+      [-8.404,-16.035],[-7.482,-16.046],[-6.56,-16.049],[-5.638,-16.046],[-4.716,-16.036],[-3.794,-16.019],[-2.872,-15.995],[-1.951,-15.965],
+      [-1.029,-15.929],[-0.108,-15.885],[0.812,-15.832],[1.732,-15.771],[2.652,-15.7],[3.57,-15.619],[4.488,-15.531],[5.405,-15.438],
+      [6.322,-15.337],[7.237,-15.226],[8.151,-15.102],[9.062,-14.962],[9.97,-14.801],[10.873,-14.618],[11.773,-14.417],[12.67,-14.2],
+      [13.561,-13.964],[14.445,-13.703],[15.319,-13.41],[16.177,-13.071],[17.01,-12.678],[17.814,-12.227],[18.572,-11.703],[19.288,-11.123],
+      [19.96,-10.491],[20.599,-9.827],[21.199,-9.127],[21.756,-8.392],[22.273,-7.629],[22.76,-6.846],[23.216,-6.045],[23.646,-5.229],
+      [24.041,-4.396],[24.406,-3.55],[24.749,-2.694],[25.07,-1.83],[25.374,-0.959],[25.661,-0.083],[25.924,0.801],[26.166,1.691],
+      [26.377,2.588],[26.559,3.492],[26.699,4.403],[26.807,5.319],[26.872,6.238],[26.87,7.16],[26.777,8.077],[26.583,8.978],
+      [26.293,9.852],[25.909,10.69],[25.431,11.478],[24.869,12.208],[24.228,12.87],[23.506,13.443],[22.717,13.918],[21.882,14.308],
+      [21.02,14.634],[20.138,14.901],[19.244,15.129],[18.342,15.318],[17.433,15.471],[16.518,15.589],[15.6,15.675],[14.68,15.736],
+      [13.759,15.783],[12.838,15.823],[11.917,15.86],[10.996,15.895],[10.074,15.924],[9.152,15.945],[8.23,15.962],[7.308,15.975],
+      [6.386,15.984],[5.464,15.992],[4.542,16.0],[3.62,16.007],[2.698,16.016],[1.776,16.024],[0.854,16.033],[-0.068,16.04],
+      [-0.99,16.046],[-1.912,16.049],[-2.834,16.049],[-3.756,16.045],[-4.678,16.037],[-5.6,16.024],[-6.522,16.008],[-7.444,15.989],
+      [-8.365,15.967],[-9.287,15.941],[-10.209,15.909],[-11.13,15.87],[-12.051,15.823],[-12.971,15.765],[-13.89,15.698],[-14.809,15.623],
+      [-15.728,15.541],[-16.645,15.446],[-17.56,15.334],[-18.471,15.194],[-19.376,15.016],[-20.27,14.791],[-21.147,14.508],[-21.999,14.155],
+      [-22.807,13.714],[-23.557,13.178],[-24.228,12.547],[-24.798,11.823],[-25.262,11.028],[-25.637,10.186],[-25.916,9.307],[-26.111,8.406],
+      [-26.257,7.496],[-26.374,6.582],[-26.481,5.666],[-26.571,4.748],[-26.642,3.829],[-26.697,2.908],[-26.741,1.987],[-26.778,1.066]
     ];
 
     const DEFAULTS = {
-      mode: 'mark2',
+      mode: 'mark3',
       centerSpacing: 71.0,
       baseCurveD: 4.0,
       wrapDeg: 5.5,
       pantoDeg: 6.0,
-      clearance: 0.20,
+      clearance: 0.22,
       grooveDepth: 1.15,
-      grooveWidth: 1.85,
-      rimWallBase: 2.65,
-      rimWallBrow: 3.55,
-      rimDepthBase: 4.30,
-      rimDepthBrow: 5.10,
+      grooveWidth: 1.90,
+      rimWallBase: 2.75,
+      rimWallBrow: 3.65,
+      rimDepthBase: 4.40,
+      rimDepthBrow: 5.20,
       gapWidth: 1.60,
       gapAngleDeg: 212.0,
-      bridgeHeightY: 6.2,
+      bridgeHeightY: 6.4,
       bridgeArchZ: 1.8,
-      bridgeWidthY: 4.8,
-      bridgeDepthZ: 4.6,
+      bridgeWidthY: 4.9,
+      bridgeDepthZ: 4.7,
       nosePadDepth: 4.4,
-      lugLength: 6.8,
+      lugLength: 6.6,
       lugReturn: 4.8,
+      hingeOuterR: 2.85,
+      hingePinR: 1.00,
+      hingeEarH: 2.10,
+      hingeSlotH: 3.10,
+      hingeCenterH: 2.70,
       templeLength: 140.0,
       templeEarDrop: 36.0,
-      templeSplayDeg: 3.5,
-      explodeZ: 0.0,
+      templeSplayDeg: 3.2,
+      foldDeg: 0,
+      explodeZ: 0,
       showTemples: true,
+      showPins: true,
       showLenses: true,
       wireframe: false,
-      showGrid: true,
     };
-
     const state = { ...DEFAULTS };
 
-    // ------------------------------------------------------------------
-    // Three.js scene setup
-    // ------------------------------------------------------------------
+    // Three.js scene
     const canvas = document.getElementById('viewport');
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -285,19 +302,18 @@
     scene.background = new THREE.Color(0x0b0f19);
 
     const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 1200);
-    camera.position.set(82, 42, 148);
+    camera.position.set(86, 40, 145);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
     controls.target.set(0, 0, -10);
 
-    // Lighting rig tuned for matte-black acetate frames & bevel edges
     scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.95));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.1);
-    keyLight.position.set(90, 120, 140);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    keyLight.position.set(95, 120, 140);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.15);
     rimLight.position.set(-110, 40, -120);
     scene.add(rimLight);
     const fillLight = new THREE.DirectionalLight(0xfde68a, 0.55);
@@ -311,26 +327,15 @@
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
-    // Materials
-    const frameMat = new THREE.MeshStandardMaterial({
-      color: 0x1f2937, roughness: 0.34, metalness: 0.14, side: THREE.FrontSide,
-    });
-    const gapCapHighlightMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8, roughness: 0.35, metalness: 0.25,
-    });
-    const mark1Mat = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b, roughness: 0.55, metalness: 0.05, transparent: true, opacity: 0.62,
-    });
-    const lensMat = new THREE.MeshPhysicalMaterial({
-      color: 0xbae6fd, roughness: 0.06, metalness: 0.0,
-      transparent: true, opacity: 0.24, transmission: 0.18,
-      depthWrite: false, side: THREE.DoubleSide,
-    });
-    const lensEdgeMat = new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.75 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.33, metalness: 0.14 });
+    const templeMat = new THREE.MeshStandardMaterial({ color: 0x273549, roughness: 0.35, metalness: 0.18 });
+    const pinMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.25, metalness: 0.35, emissive: 0x0c4a6e, emissiveIntensity: 0.35 });
+    const gapCapMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.25 });
+    const mark1Mat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.55, transparent: true, opacity: 0.58 });
+    const lensMat = new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, roughness: 0.06, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
+    const lensEdgeMat = new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.78 });
 
-    // ------------------------------------------------------------------
-    // Pure JS Geometry Builders (mirrors Glasses.Mark2/build_glasses_mark2.py)
-    // ------------------------------------------------------------------
+    // Geometry helpers
     function mapLensPoint(u, v, side, p) {
       const ul = side < 0 ? u : -u;
       const vl = v;
@@ -342,18 +347,16 @@
       const wrapRad = p.wrapDeg * Math.PI / 180;
       let xw, zw;
       if (side < 0) {
-        const d = ul - 26.8;
-        xw = (p.centerSpacing * 0.5 * side + 26.8) + d * Math.cos(wrapRad);
+        const d = ul - 26.9;
+        xw = (p.centerSpacing * 0.5 * side + 26.9) + d * Math.cos(wrapRad);
         zw = zCurve + d * Math.sin(wrapRad);
       } else {
-        const d = ul + 26.8;
-        xw = (p.centerSpacing * 0.5 * side - 26.8) + d * Math.cos(wrapRad);
+        const d = ul + 26.9;
+        xw = (p.centerSpacing * 0.5 * side - 26.9) + d * Math.cos(wrapRad);
         zw = zCurve - d * Math.sin(wrapRad);
       }
       const panto = p.pantoDeg * Math.PI / 180;
-      const yw = vl * Math.cos(panto);
-      zw += vl * Math.sin(panto);
-      return new THREE.Vector3(xw, yw, zw);
+      return new THREE.Vector3(xw, vl * Math.cos(panto), zw + vl * Math.sin(panto));
     }
 
     function eyeNormal(u, v, side, p) {
@@ -361,362 +364,255 @@
       const du = mapLensPoint(u + eps, v, side, p).sub(mapLensPoint(u - eps, v, side, p));
       const dv = mapLensPoint(u, v + eps, side, p).sub(mapLensPoint(u, v - eps, side, p));
       const n = du.cross(dv).normalize();
-      if (n.z < 0) n.negate();
-      return n;
-    }
-
-    function signedVolume(pos) {
-      let vol = 0;
-      for (let i = 0; i < pos.length; i += 9) {
-        const ax = pos[i], ay = pos[i+1], az = pos[i+2];
-        const bx = pos[i+3], by = pos[i+4], bz = pos[i+5];
-        const cx = pos[i+6], cy = pos[i+7], cz = pos[i+8];
-        vol += (ax*(by*cz - bz*cy) + ay*(bz*cx - bx*cz) + az*(bx*cy - by*cx)) / 6;
-      }
-      return vol;
-    }
-
-    function makeGeometry(posArr) {
-      if (signedVolume(posArr) < 0) {
-        for (let i = 0; i < posArr.length; i += 9) {
-          for (let c = 0; c < 3; c++) {
-            const tmp = posArr[i + 3 + c];
-            posArr[i + 3 + c] = posArr[i + 6 + c];
-            posArr[i + 6 + c] = tmp;
-          }
-        }
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
-      geo.computeVertexNormals();
-      return geo;
+      return n.z < 0 ? n.negate() : n;
     }
 
     function pushTri(arr, a, b, c) {
       arr.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
     }
 
+    function signedVolume(pos) {
+      let vol = 0;
+      for (let i = 0; i < pos.length; i += 9) {
+        const ax=pos[i],ay=pos[i+1],az=pos[i+2], bx=pos[i+3],by=pos[i+4],bz=pos[i+5], cx=pos[i+6],cy=pos[i+7],cz=pos[i+8];
+        vol += (ax*(by*cz-bz*cy)+ay*(bz*cx-bx*cz)+az*(bx*cy-by*cx))/6;
+      }
+      return vol;
+    }
+
+    function makeGeo(posArr) {
+      if (signedVolume(posArr) < 0) {
+        for (let i = 0; i < posArr.length; i += 9) {
+          for (let c = 0; c < 3; c++) { const t = posArr[i+3+c]; posArr[i+3+c] = posArr[i+6+c]; posArr[i+6+c] = t; }
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+      g.computeVertexNormals();
+      return g;
+    }
+
     function stitchRings(rings, closedLoop = false) {
-      const pos = [];
-      const capPos = [];
-      const m = rings.length;
-      const k = rings[0].length;
-      const limit = closedLoop ? m : m - 1;
+      const body = [], caps = [];
+      const m = rings.length, k = rings[0].length, limit = closedLoop ? m : m - 1;
       for (let i = 0; i < limit; i++) {
-        const r0 = rings[i];
-        const r1 = rings[(i + 1) % m];
+        const r0 = rings[i], r1 = rings[(i+1)%m];
         for (let j = 0; j < k; j++) {
-          const jn = (j + 1) % k;
-          pushTri(pos, r0[j], r1[j], r1[jn]);
-          pushTri(pos, r0[j], r1[jn], r0[jn]);
+          const jn = (j+1)%k;
+          pushTri(body, r0[j], r1[j], r1[jn]);
+          pushTri(body, r0[j], r1[jn], r0[jn]);
         }
       }
       if (!closedLoop) {
-        const c0 = new THREE.Vector3();
-        rings[0].forEach(v => c0.add(v)); c0.divideScalar(k);
-        for (let j = 0; j < k; j++) {
-          const jn = (j + 1) % k;
-          pushTri(capPos, c0, rings[0][j], rings[0][jn]);
-        }
-        const c1 = new THREE.Vector3();
-        rings[m-1].forEach(v => c1.add(v)); c1.divideScalar(k);
-        for (let j = 0; j < k; j++) {
-          const jn = (j + 1) % k;
-          pushTri(capPos, c1, rings[m-1][jn], rings[m-1][j]);
-        }
+        const c0 = new THREE.Vector3(); rings[0].forEach(v => c0.add(v)); c0.divideScalar(k);
+        for (let j = 0; j < k; j++) pushTri(caps, c0, rings[0][j], rings[0][(j+1)%k]);
+        const c1 = new THREE.Vector3(); rings[m-1].forEach(v => c1.add(v)); c1.divideScalar(k);
+        for (let j = 0; j < k; j++) pushTri(caps, c1, rings[m-1][(j+1)%k], rings[m-1][j]);
       }
-      return { body: pos, caps: capPos };
+      return { body, caps };
+    }
+
+    function makeHollowCylinderY(center, rOut, rIn, h, segs = 28) {
+      const arr = [];
+      const y0 = center.y - h/2, y1 = center.y + h/2;
+      for (let j = 0; j < segs; j++) {
+        const a0 = j/segs*Math.PI*2, a1 = (j+1)/segs*Math.PI*2;
+        const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+        const ob0=new THREE.Vector3(center.x+rOut*c0,y0,center.z+rOut*s0), ob1=new THREE.Vector3(center.x+rOut*c1,y0,center.z+rOut*s1);
+        const ot0=new THREE.Vector3(center.x+rOut*c0,y1,center.z+rOut*s0), ot1=new THREE.Vector3(center.x+rOut*c1,y1,center.z+rOut*s1);
+        const ib0=new THREE.Vector3(center.x+rIn*c0,y0,center.z+rIn*s0),   ib1=new THREE.Vector3(center.x+rIn*c1,y0,center.z+rIn*s1);
+        const it0=new THREE.Vector3(center.x+rIn*c0,y1,center.z+rIn*s0),   it1=new THREE.Vector3(center.x+rIn*c1,y1,center.z+rIn*s1);
+        pushTri(arr,ob0,ot0,ot1); pushTri(arr,ob0,ot1,ob1);
+        pushTri(arr,ib0,ib1,it1); pushTri(arr,ib0,it1,it0);
+        pushTri(arr,ot0,it0,it1); pushTri(arr,ot0,it1,ot1);
+        pushTri(arr,ob0,ob1,ib1); pushTri(arr,ob0,ib1,ib0);
+      }
+      return arr;
     }
 
     function buildRim(side, p, flatMode = false) {
-      const pts = OUTLINE_2D;
+      const pts = OUTLINE_MARK3;
       const n = pts.length;
-      const normals2d = [];
-      for (let i = 0; i < n; i++) {
-        const prev = pts[(i - 1 + n) % n];
-        const next = pts[(i + 1) % n];
-        const tx = next[0] - prev[0], ty = next[1] - prev[1];
-        const tl = Math.hypot(tx, ty) || 1;
-        normals2d.push([ty / tl, -tx / tl]);
-      }
-
+      const norms = pts.map((_, i) => {
+        const pr = pts[(i-1+n)%n], nx = pts[(i+1)%n];
+        const tx = nx[0]-pr[0], ty = nx[1]-pr[1], tl = Math.hypot(tx,ty)||1;
+        return [ty/tl, -tx/tl];
+      });
       const useGap = !flatMode && p.gapWidth > 0.05;
       const keep = new Array(n).fill(true);
       if (useGap) {
-        const targetRad = p.gapAngleDeg * Math.PI / 180;
-        let bestI = 0, bestDiff = 1e9;
-        for (let i = 0; i < n; i++) {
-          const ang = Math.atan2(pts[i][1], pts[i][0]);
-          const diff = Math.abs(Math.atan2(Math.sin(ang - targetRad), Math.cos(ang - targetRad)));
-          if (diff < bestDiff) { bestDiff = diff; bestI = i; }
+        const tgt = p.gapAngleDeg * Math.PI / 180;
+        let bi=0, bd=1e9;
+        for (let i=0;i<n;i++) {
+          const d = Math.abs(Math.atan2(Math.sin(Math.atan2(pts[i][1],pts[i][0])-tgt), Math.cos(Math.atan2(pts[i][1],pts[i][0])-tgt)));
+          if (d<bd) { bd=d; bi=i; }
         }
+        keep[bi] = false;
         const half = p.gapWidth * 0.5;
-        keep[bestI] = false;
-        let dist = 0, idx = bestI;
-        while (dist < half) {
-          const nxt = (idx + 1) % n;
-          dist += Math.hypot(pts[nxt][0] - pts[idx][0], pts[nxt][1] - pts[idx][1]);
-          if (dist <= half) keep[nxt] = false;
-          idx = nxt;
-        }
-        dist = 0; idx = bestI;
-        while (dist < half) {
-          const prv = (idx - 1 + n) % n;
-          dist += Math.hypot(pts[prv][0] - pts[idx][0], pts[prv][1] - pts[idx][1]);
-          if (dist <= half) keep[prv] = false;
-          idx = prv;
+        for (const step of [1,-1]) {
+          let dist=0, idx=bi;
+          while (dist<half) {
+            const nxt = (idx+step+n)%n;
+            dist += Math.hypot(pts[nxt][0]-pts[idx][0], pts[nxt][1]-pts[idx][1]);
+            if (dist<=half) keep[nxt] = false;
+            idx = nxt;
+          }
         }
       }
+      let ord = [];
+      if (useGap && keep.some(v=>!v)) {
+        let i = keep.findIndex((v,k)=>v&&!keep[(k-1+n)%n]);
+        while (keep[i]) { ord.push(i); i=(i+1)%n; }
+      } else ord = Array.from({length:n},(_,i)=>i);
 
-      let ordered = [];
-      if (useGap && keep.some(v => !v)) {
-        let start = keep.findIndex((v, i) => v && !keep[(i - 1 + n) % n]);
-        let i = start;
-        while (keep[i]) { ordered.push(i); i = (i + 1) % n; }
-      } else {
-        ordered = Array.from({ length: n }, (_, i) => i);
-      }
-
-      const effP = flatMode ? { ...p, baseCurveD: 0, wrapDeg: 0, pantoDeg: 0 } : p;
-      const rings = [];
-      for (let posIdx = 0; posIdx < ordered.length; posIdx++) {
-        const i = ordered[posIdx];
-        const [u, v] = pts[i];
-        const [nu, nv] = normals2d[i];
-
-        let profile;
+      const effP = flatMode ? {...p, baseCurveD:0, wrapDeg:0, pantoDeg:0} : p;
+      const rings = ord.map((i, posIdx) => {
+        const [u,v] = pts[i], [nu,nv] = norms[i];
+        let prof;
         if (flatMode) {
-          // ChatGPT Mark 1: flat slab extrusion with rear shelf lip
-          const cl = 0.15, wall = 2.5, d = 4.5, lipW = 0.65, lipD = 0.8;
-          profile = [
-            [cl - lipW, -d/2],
-            [cl - lipW, -d/2 + lipD],
-            [cl, -d/2 + lipD],
-            [cl, d/2],
-            [cl + wall, d/2],
-            [cl + wall, -d/2],
-          ];
+          const cl=0.15, w=2.5, d=4.5, lw=0.65, ld=0.8;
+          prof = [[cl-lw,-d/2],[cl-lw,-d/2+ld],[cl,-d/2+ld],[cl,d/2],[cl+w,d/2],[cl+w,-d/2]];
         } else {
-          const topT = Math.max(0, Math.min(1, (v + 12) / 28));
-          const outerT = Math.max(0, Math.min(1, (-u - 6) / 21)) * topT;
-          const sculpt = Math.min(1, 0.65 * Math.pow(topT, 1.35) + 0.35 * outerT);
-          const wall = p.rimWallBase + (p.rimWallBrow - p.rimWallBase) * sculpt;
-          const depth = p.rimDepthBase + (p.rimDepthBrow - p.rimDepthBase) * sculpt;
-          const inTip = useGap && (posIdx < 2 || posIdx >= ordered.length - 2);
-          const gd = p.grooveDepth * (inTip ? 0.85 : 1.0);
-          const gw = p.grooveWidth * 0.5;
-          const cl = p.clearance;
-          const zf = depth * 0.44;
-          const zb = -depth * 0.56;
-          const ch = 0.65;
-          profile = [
-            [cl, -gw],
-            [cl + gd, 0],
-            [cl, gw],
-            [cl, zf - 0.35],
-            [cl + 0.45, zf],
-            [cl + wall - ch, zf],
-            [cl + wall, zf - ch],
-            [cl + wall, zb + ch],
-            [cl + wall - ch, zb],
-            [cl + 0.45, zb],
-            [cl, zb + 0.35],
-          ];
+          const topT = Math.max(0, Math.min(1, (v+12)/28));
+          const outerT = Math.max(0, Math.min(1, (-u-6)/21))*topT;
+          const sculpt = Math.min(1, 0.65*Math.pow(topT,1.35)+0.35*outerT);
+          const wall = p.rimWallBase + (p.rimWallBrow-p.rimWallBase)*sculpt;
+          const depth = p.rimDepthBase + (p.rimDepthBrow-p.rimDepthBase)*sculpt;
+          const inTip = useGap && (posIdx<2 || posIdx>=ord.length-2);
+          const gd = p.grooveDepth * (inTip ? 0.85 : 1), gw = p.grooveWidth*0.5, cl = p.clearance;
+          const zf = depth*0.44, zb = -depth*0.56, ch = 0.65;
+          prof = [[cl,-gw],[cl+gd,0],[cl,gw],[cl,zf-0.35],[cl+0.45,zf],[cl+wall-ch,zf],[cl+wall,zf-ch],[cl+wall,zb+ch],[cl+wall-ch,zb],[cl+0.45,zb],[cl,zb+0.35]];
         }
-
-        const surfN = flatMode ? new THREE.Vector3(0, 0, 1) : eyeNormal(u, v, side, effP);
-        const ring = profile.map(([rOff, zOff]) => {
-          const pt = mapLensPoint(u + nu * rOff, v + nv * rOff, side, effP);
-          return pt.addScaledVector(surfN, zOff);
-        });
-        rings.push(ring);
-      }
-
-      const closed = !useGap || keep.every(Boolean);
-      return stitchRings(rings, closed);
+        const sn = flatMode ? new THREE.Vector3(0,0,1) : eyeNormal(u,v,side,effP);
+        return prof.map(([r,z]) => mapLensPoint(u+nu*r, v+nv*r, side, effP).addScaledVector(sn, z));
+      });
+      return stitchRings(rings, !useGap || keep.every(Boolean));
     }
 
-    function buildBridge(p, flatMode = false) {
-      const effP = flatMode ? { ...p, baseCurveD: 0, wrapDeg: 0, pantoDeg: 0 } : p;
-      const rings = [];
-      const xSpan = p.centerSpacing * 0.5 - 23.0;
-      const steps = 22, k = 12;
-      for (let i = 0; i <= steps; i++) {
-        const s = (i / steps) * 2 - 1;
-        const arch = 1 - s * s;
-        const cx = s * xSpan;
-        const cy = flatMode ? 4.0 : (p.bridgeHeightY + 1.35 * arch);
-        const edgePt = mapLensPoint(25.2, flatMode ? 4.0 : p.bridgeHeightY, -1, effP);
-        const cz = flatMode ? 0 : (edgePt.z + p.bridgeArchZ * arch);
-        const ry = (p.bridgeWidthY * 0.5) * (0.86 + 0.24 * (1 - arch));
-        const rz = (p.bridgeDepthZ * 0.5) * (0.95 + 0.12 * (1 - arch));
-        const ring = [];
-        for (let j = 0; j < k; j++) {
-          const ang = (j / k) * Math.PI * 2;
-          const ca = Math.cos(ang), sa = Math.sin(ang);
-          ring.push(new THREE.Vector3(
-            cx,
-            cy + Math.sign(ca) * Math.pow(Math.abs(ca), 0.72) * ry,
-            cz + Math.sign(sa) * Math.pow(Math.abs(sa), 0.72) * rz,
-          ));
-        }
-        rings.push(ring);
+    function buildBridge(p, flatMode=false) {
+      const effP = flatMode ? {...p, baseCurveD:0, wrapDeg:0, pantoDeg:0} : p;
+      const rings = [], xSpan = p.centerSpacing*0.5 - 23.0, steps=22, k=12;
+      for (let i=0;i<=steps;i++) {
+        const s=i/steps*2-1, arch=1-s*s, cx=s*xSpan;
+        const cy = flatMode ? 4.0 : (p.bridgeHeightY + 1.35*arch);
+        const cz = flatMode ? 0 : (mapLensPoint(25.2, p.bridgeHeightY, -1, effP).z + p.bridgeArchZ*arch);
+        const ry = (p.bridgeWidthY*0.5)*(0.86+0.24*(1-arch)), rz=(p.bridgeDepthZ*0.5)*(0.95+0.12*(1-arch));
+        rings.push(Array.from({length:k},(_,j)=>{
+          const a=j/k*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+          return new THREE.Vector3(cx, cy+Math.sign(ca)*Math.pow(Math.abs(ca),0.72)*ry, cz+Math.sign(sa)*Math.pow(Math.abs(sa),0.72)*rz);
+        }));
       }
       return stitchRings(rings, false);
     }
 
     function buildNosePad(side, p) {
-      const basePt = mapLensPoint(26.6, -2.5, side, p);
-      const rings = [];
-      const steps = 10, k = 10;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const cx = basePt.x - side * (0.6 + 2.1 * t);
-        const cy = basePt.y - 1.2 * t - 2.0 * Math.pow(t, 1.6);
-        const cz = basePt.z - 0.8 - p.nosePadDepth * Math.pow(t, 1.15);
-        const ry = 3.8 * (1 - 0.48 * t) + 0.5;
-        const rx = 1.45 * (1 - 0.25 * t);
-        const rz = 1.55 * (1 - 0.30 * t);
-        const ring = [];
-        for (let j = 0; j < k; j++) {
-          const ang = (j / k) * Math.PI * 2;
-          ring.push(new THREE.Vector3(
-            cx + Math.cos(ang) * rx,
-            cy + Math.sin(ang) * ry,
-            cz + Math.cos(ang) * rz * 0.4,
-          ));
-        }
-        rings.push(ring);
+      const basePt = mapLensPoint(26.6, -2.5, side, p), rings=[];
+      for (let i=0;i<=10;i++) {
+        const t=i/10;
+        const cx=basePt.x-side*(0.6+2.1*t), cy=basePt.y-1.2*t-2.0*Math.pow(t,1.6), cz=basePt.z-0.8-p.nosePadDepth*Math.pow(t,1.15);
+        const ry=3.8*(1-0.48*t)+0.5, rx=1.45*(1-0.25*t), rz=1.55*(1-0.30*t);
+        rings.push(Array.from({length:10},(_,j)=>{
+          const a=j/10*Math.PI*2;
+          return new THREE.Vector3(cx+Math.cos(a)*rx, cy+Math.sin(a)*ry, cz+Math.cos(a)*rz*0.4);
+        }));
       }
       return stitchRings(rings, false);
     }
 
-    function buildLug(side, p) {
-      const anchor = mapLensPoint(-26.2, 8.8, side, p);
-      const rings = [];
-      const steps = 12, k = 12;
+    function buildLugFork(side, p) {
+      const anchor = mapLensPoint(-26.4, 9.0, side, p), rings=[];
       let hingePos = new THREE.Vector3();
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const cx = anchor.x + side * (p.lugLength * t);
-        const cy = anchor.y + 0.6 * Math.sin(t * Math.PI);
-        const cz = anchor.z - p.lugReturn * Math.pow(t, 1.7);
-        if (i === steps) hingePos = new THREE.Vector3(cx, cy, cz);
-        const ry = 3.05 * (1 - 0.14 * t);
-        const rz = 2.55 * (1 + 0.10 * t);
-        const ring = [];
-        for (let j = 0; j < k; j++) {
-          const ang = (j / k) * Math.PI * 2;
-          const ca = Math.cos(ang), sa = Math.sin(ang);
-          ring.push(new THREE.Vector3(
-            cx,
-            cy + Math.sign(ca) * Math.pow(Math.abs(ca), 0.70) * ry,
-            cz + Math.sign(sa) * Math.pow(Math.abs(sa), 0.70) * rz,
-          ));
-        }
-        rings.push(ring);
+      for (let i=0;i<=12;i++) {
+        const t=i/12;
+        const cx=anchor.x+side*(p.lugLength*t), cy=anchor.y+0.5*Math.sin(t*Math.PI), cz=anchor.z-p.lugReturn*Math.pow(t,1.65);
+        if (i===12) hingePos.set(cx,cy,cz);
+        const ry=3.45*(1-0.08*t), rz=2.55*(1+0.10*t);
+        rings.push(Array.from({length:12},(_,j)=>{
+          const a=j/12*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+          return new THREE.Vector3(cx, cy+Math.sign(ca)*Math.pow(Math.abs(ca),0.70)*ry, cz+Math.sign(sa)*Math.pow(Math.abs(sa),0.70)*rz);
+        }));
       }
-      return { mesh: stitchRings(rings, false), hingePos };
+      const lug = stitchRings(rings, false);
+      const earOff = p.hingeSlotH*0.5 + p.hingeEarH*0.5;
+      const topB = makeHollowCylinderY(new THREE.Vector3(hingePos.x, hingePos.y+earOff, hingePos.z), p.hingeOuterR, p.hingePinR, p.hingeEarH);
+      const botB = makeHollowCylinderY(new THREE.Vector3(hingePos.x, hingePos.y-earOff, hingePos.z), p.hingeOuterR, p.hingePinR, p.hingeEarH);
+      return { tris: [...lug.body, ...lug.caps, ...topB, ...botB], hingePos };
     }
 
-    function buildTemple(side, hingePos, p) {
-      const rings = [];
-      const steps = 36, k = 12;
-      const L = p.templeLength;
+    function buildTemplePivotGroup(side, hingePos, p) {
+      // Built in LOCAL coordinates around hingePos=(0,0,0) so folding rotates cleanly around Y axis!
+      const pivot = new THREE.Group();
+      pivot.position.copy(hingePos);
+      const centerKnuckle = makeHollowCylinderY(new THREE.Vector3(0,0,0), p.hingeOuterR, p.hingePinR, p.hingeCenterH);
+      const rings = [], steps = 36, k = 12, L = p.templeLength;
       const splay = p.templeSplayDeg * Math.PI / 180;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const zBack = L * t * 0.90;
-        const bowX = side * (3.2 * Math.sin(t * Math.PI * 0.85) - 6.5 * Math.pow(t, 2.4));
-        const cx = hingePos.x + bowX - side * (Math.sin(splay) * zBack * 0.25);
-        let cz = hingePos.z - zBack;
-        let cy;
-        if (t < 0.68) {
-          cy = hingePos.y - 1.5 * t;
-        } else {
-          const u = (t - 0.68) / 0.32;
-          cy = hingePos.y - 1.02 - p.templeEarDrop * Math.pow(u, 1.65);
-          cz += 10.0 * Math.pow(u, 2.1);
-        }
+      const startZ = -(p.hingeOuterR - 0.55);
+      for (let i=0;i<=steps;i++) {
+        const t=i/steps, zBack=(L-3.0)*t*0.90;
+        const bowX = side*(3.0*Math.sin(t*Math.PI*0.85) - 6.2*Math.pow(t,2.4));
+        const cx = bowX - side*(Math.sin(splay)*zBack*0.25);
+        let cz = startZ - zBack, cy;
+        if (t<0.68) cy = -1.4*t;
+        else { const u=(t-0.68)/0.32; cy = -0.95 - p.templeEarDrop*Math.pow(u,1.65); cz += 10.0*Math.pow(u,2.1); }
         let ry, rx;
-        if (t < 0.15) { ry = 3.1 - 2.0 * t; rx = 1.85; }
-        else if (t < 0.72) { const u = (t - 0.15) / 0.57; ry = 2.8 - 1.15 * u; rx = 1.85 - 0.55 * u; }
-        else { const u = (t - 0.72) / 0.28; ry = 1.65 + 1.55 * Math.sin(u * Math.PI * 0.88); rx = 1.30 + 0.55 * Math.sin(u * Math.PI * 0.75); }
-        const ring = [];
-        for (let j = 0; j < k; j++) {
-          const ang = (j / k) * Math.PI * 2;
-          const ca = Math.cos(ang), sa = Math.sin(ang);
-          ring.push(new THREE.Vector3(
-            cx + Math.sign(ca) * Math.pow(Math.abs(ca), 0.78) * rx,
-            cy + Math.sign(sa) * Math.pow(Math.abs(sa), 0.72) * ry,
-            cz,
-          ));
-        }
-        rings.push(ring);
+        if (t<0.10) { ry = p.hingeCenterH*0.5 + 0.3*(t/0.10); rx = 2.05; }
+        else if (t<0.72) { const u=(t-0.10)/0.62; ry = 2.85 - 1.20*u; rx = 2.05 - 0.70*u; }
+        else { const u=(t-0.72)/0.28; ry = 1.65 + 1.55*Math.sin(u*Math.PI*0.88); rx = 1.35 + 0.55*Math.sin(u*Math.PI*0.75); }
+        rings.push(Array.from({length:k},(_,j)=>{
+          const a=j/k*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+          return new THREE.Vector3(cx+Math.sign(ca)*Math.pow(Math.abs(ca),0.78)*rx, cy+Math.sign(sa)*Math.pow(Math.abs(sa),0.72)*ry, cz);
+        }));
       }
-      return stitchRings(rings, false);
+      const arm = stitchRings(rings, false);
+      pivot.add(new THREE.Mesh(makeGeo([...centerKnuckle, ...arm.body, ...arm.caps]), templeMat));
+      // Rotate inward to fold
+      pivot.rotation.y = side < 0 ? -(p.foldDeg * Math.PI / 180) : +(p.foldDeg * Math.PI / 180);
+      return pivot;
     }
 
     function buildGhostLens(side, p) {
-      const center = mapLensPoint(0, 0, side, p);
-      const pos = [];
-      const edgePts = [];
-      const n = OUTLINE_2D.length;
-      const zOff = p.explodeZ;
-      for (let i = 0; i < n; i++) {
-        const p0 = mapLensPoint(OUTLINE_2D[i][0], OUTLINE_2D[i][1], side, p);
-        const p1 = mapLensPoint(OUTLINE_2D[(i + 1) % n][0], OUTLINE_2D[(i + 1) % n][1], side, p);
-        p0.z += zOff; p1.z += zOff;
-        const c = center.clone(); c.z += zOff;
+      const c = mapLensPoint(0, 0, side, p); c.z += p.explodeZ;
+      const pos = [], edgePts = [];
+      for (let i=0;i<OUTLINE_MARK3.length;i++) {
+        const p0 = mapLensPoint(OUTLINE_MARK3[i][0], OUTLINE_MARK3[i][1], side, p);
+        const p1 = mapLensPoint(OUTLINE_MARK3[(i+1)%OUTLINE_MARK3.length][0], OUTLINE_MARK3[(i+1)%OUTLINE_MARK3.length][1], side, p);
+        p0.z += p.explodeZ; p1.z += p.explodeZ;
         pushTri(pos, c, p0, p1);
         edgePts.push(p0.clone());
       }
       edgePts.push(edgePts[0].clone());
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.computeVertexNormals();
-      const group = new THREE.Group();
-      group.add(new THREE.Mesh(geo, lensMat));
-      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgePts), lensEdgeMat));
-      return group;
+      const g = new THREE.Group();
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); geo.computeVertexNormals();
+      g.add(new THREE.Mesh(geo, lensMat));
+      g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgePts), lensEdgeMat));
+      return g;
     }
 
-    // ------------------------------------------------------------------
-    // Binary STL exporter straight from browser geometry
-    // ------------------------------------------------------------------
     function exportBinarySTL(positionsArray, filename) {
       const triCount = positionsArray.length / 9;
       const buffer = new ArrayBuffer(84 + triCount * 50);
       const view = new DataView(buffer);
-      const header = 'Frontier.Glasses Mark 2 Export (mm)';
-      for (let i = 0; i < 80; i++) view.setUint8(i, i < header.length ? header.charCodeAt(i) : 32);
+      const hdr = 'Frontier.Glasses Mark 3 (mm)';
+      for (let i=0;i<80;i++) view.setUint8(i, i<hdr.length ? hdr.charCodeAt(i) : 32);
       view.setUint32(80, triCount, true);
       let off = 84;
-      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-      const ab = new THREE.Vector3(), ac = new THREE.Vector3(), n = new THREE.Vector3();
-      for (let i = 0; i < positionsArray.length; i += 9) {
-        a.set(positionsArray[i], positionsArray[i+1], positionsArray[i+2]);
-        b.set(positionsArray[i+3], positionsArray[i+4], positionsArray[i+5]);
-        c.set(positionsArray[i+6], positionsArray[i+7], positionsArray[i+8]);
-        ab.subVectors(b, a); ac.subVectors(c, a); n.crossVectors(ab, ac).normalize();
-        view.setFloat32(off, n.x, true); view.setFloat32(off+4, n.y, true); view.setFloat32(off+8, n.z, true); off += 12;
-        for (const v of [a, b, c]) {
-          view.setFloat32(off, v.x, true); view.setFloat32(off+4, v.y, true); view.setFloat32(off+8, v.z, true); off += 12;
-        }
-        view.setUint16(off, 0, true); off += 2;
+      const a=new THREE.Vector3(), b=new THREE.Vector3(), c=new THREE.Vector3(), ab=new THREE.Vector3(), ac=new THREE.Vector3(), n=new THREE.Vector3();
+      for (let i=0;i<positionsArray.length;i+=9) {
+        a.set(positionsArray[i],positionsArray[i+1],positionsArray[i+2]);
+        b.set(positionsArray[i+3],positionsArray[i+4],positionsArray[i+5]);
+        c.set(positionsArray[i+6],positionsArray[i+7],positionsArray[i+8]);
+        n.crossVectors(ab.subVectors(b,a), ac.subVectors(c,a)).normalize();
+        view.setFloat32(off,n.x,true); view.setFloat32(off+4,n.y,true); view.setFloat32(off+8,n.z,true); off+=12;
+        for (const v of [a,b,c]) { view.setFloat32(off,v.x,true); view.setFloat32(off+4,v.y,true); view.setFloat32(off+8,v.z,true); off+=12; }
+        view.setUint16(off,0,true); off+=2;
       }
-      const blob = new Blob([buffer], { type: 'application/octet-stream' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url; link.download = filename; link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const url = URL.createObjectURL(new Blob([buffer], {type:'application/octet-stream'}));
+      const aEl = document.createElement('a'); aEl.href = url; aEl.download = filename; aEl.click();
+      setTimeout(()=>URL.revokeObjectURL(url), 1000);
     }
 
-    // ------------------------------------------------------------------
-    // Rebuild scene from current parameters
-    // ------------------------------------------------------------------
-    let lastFrontSTL = [];
-    let lastLeftRimSTL = [];
+    let lastFrontSTL = [], lastRimSTL = [], lastHingePosL = new THREE.Vector3(-44, 9, -6);
+    let templePivotL = null, templePivotR = null;
 
     function clearGroup(g) {
       while (g.children.length) {
@@ -730,50 +626,45 @@
     function rebuild() {
       clearGroup(rootGroup);
       frameMat.wireframe = state.wireframe;
+      templeMat.wireframe = state.wireframe;
       mark1Mat.wireframe = state.wireframe;
-      grid.visible = state.showGrid;
 
-      let triTotal = 0;
-
-      if (state.mode === 'mark2' || state.mode === 'compare') {
+      let tris = 0;
+      if (state.mode === 'mark3' || state.mode === 'compare') {
         const rimL = buildRim(-1, state, false);
         const rimR = buildRim(+1, state, false);
         const bridge = buildBridge(state, false);
         const padL = buildNosePad(-1, state);
         const padR = buildNosePad(+1, state);
-        const lugL = buildLug(-1, state);
-        const lugR = buildLug(+1, state);
+        const lugL = buildLugFork(-1, state);
+        const lugR = buildLugFork(+1, state);
+        lastHingePosL = lugL.hingePos.clone();
 
-        const bodyArr = [
-          ...rimL.body, ...rimL.caps,
-          ...rimR.body, ...rimR.caps,
-          ...bridge.body, ...bridge.caps,
-          ...padL.body, ...padL.caps,
-          ...padR.body, ...padR.caps,
-          ...lugL.mesh.body, ...lugL.mesh.caps,
-          ...lugR.mesh.body, ...lugR.mesh.caps,
-        ];
-        lastFrontSTL = bodyArr;
-        lastLeftRimSTL = [...rimL.body, ...rimL.caps];
+        lastFrontSTL = [...rimL.body,...rimL.caps,...rimR.body,...rimR.caps,...bridge.body,...bridge.caps,...padL.body,...padL.caps,...padR.body,...padR.caps,...lugL.tris,...lugR.tris];
+        lastRimSTL = [...rimL.body,...rimL.caps];
+        rootGroup.add(new THREE.Mesh(makeGeo(lastFrontSTL), frameMat));
+        tris += lastFrontSTL.length / 9;
 
-        const bodyGeo = makeGeometry(bodyArr);
-        rootGroup.add(new THREE.Mesh(bodyGeo, frameMat));
-        triTotal += bodyArr.length / 9;
-
-        // Highlight split-gap cut faces in subtle cyan so they pop immediately
         if (rimL.caps.length + rimR.caps.length > 0) {
-          const gapGeo = makeGeometry([...rimL.caps, ...rimR.caps]);
-          const gapMesh = new THREE.Mesh(gapGeo, gapCapHighlightMat);
+          const gapMesh = new THREE.Mesh(makeGeo([...rimL.caps,...rimR.caps]), gapCapMat);
           gapMesh.scale.setScalar(1.001);
           rootGroup.add(gapMesh);
         }
 
         if (state.showTemples) {
-          const tL = buildTemple(-1, lugL.hingePos, state);
-          const tR = buildTemple(+1, lugR.hingePos, state);
-          const tArr = [...tL.body, ...tL.caps, ...tR.body, ...tR.caps];
-          rootGroup.add(new THREE.Mesh(makeGeometry(tArr), frameMat));
-          triTotal += tArr.length / 9;
+          templePivotL = buildTemplePivotGroup(-1, lugL.hingePos, state);
+          templePivotR = buildTemplePivotGroup(+1, lugR.hingePos, state);
+          rootGroup.add(templePivotL); rootGroup.add(templePivotR);
+          tris += 2224;
+        } else { templePivotL = templePivotR = null; }
+
+        if (state.showPins) {
+          const pinGeo = new THREE.CylinderGeometry(0.875, 0.875, 9.6, 16);
+          for (const hp of [lugL.hingePos, lugR.hingePos]) {
+            const pm = new THREE.Mesh(pinGeo, pinMat);
+            pm.position.copy(hp);
+            rootGroup.add(pm);
+          }
         }
 
         if (state.showLenses) {
@@ -783,33 +674,28 @@
       }
 
       if (state.mode === 'mark1' || state.mode === 'compare') {
-        const m1L = buildRim(-1, state, true);
-        const m1R = buildRim(+1, state, true);
-        const m1B = buildBridge(state, true);
-        const m1Arr = [...m1L.body, ...m1L.caps, ...m1R.body, ...m1R.caps, ...m1B.body, ...m1B.caps];
-        const m1Mesh = new THREE.Mesh(makeGeometry(m1Arr), mark1Mat);
-        if (state.mode === 'compare') m1Mesh.position.z = 2.5;
+        const m1L = buildRim(-1, state, true), m1R = buildRim(+1, state, true), m1B = buildBridge(state, true);
+        const m1Arr = [...m1L.body,...m1L.caps,...m1R.body,...m1R.caps,...m1B.body,...m1B.caps];
+        const m1Mesh = new THREE.Mesh(makeGeo(m1Arr), mark1Mat);
+        if (state.mode === 'compare') m1Mesh.position.z = 2.6;
         rootGroup.add(m1Mesh);
-        triTotal += m1Arr.length / 9;
+        tris += m1Arr.length / 9;
       }
 
       const R = state.baseCurveD > 0.05 ? (530.0 / state.baseCurveD).toFixed(1) : '∞';
-      const sag = state.baseCurveD > 0.05
-        ? ((530.0 / state.baseCurveD) - Math.sqrt(Math.pow(530.0 / state.baseCurveD, 2) - 27*27)).toFixed(2)
-        : '0.00';
       document.getElementById('geomReadout').innerHTML =
-        `Tris: <strong>${Math.round(triTotal).toLocaleString()}</strong> · Base R: <strong>${R}mm</strong> · Sag: <strong>${sag}mm</strong> · Gap: <strong>${state.gapWidth.toFixed(1)}mm</strong>`;
+        `Contour: <strong>53.75×32.10mm</strong> · Tris: <strong>${Math.round(tris).toLocaleString()}</strong> · Base R: <strong>${R}mm</strong> · Gap: <strong>${state.gapWidth.toFixed(1)}mm</strong>`;
     }
 
-    // ------------------------------------------------------------------
-    // Camera presets
-    // ------------------------------------------------------------------
     function setCam(name) {
-      if (name === 'hero')  { camera.position.set(82, 42, 148); controls.target.set(0, 0, -10); }
+      if (name === 'hero')  { camera.position.set(86, 40, 145); controls.target.set(0, 0, -10); }
       if (name === 'front') { camera.position.set(0, 2, 175); controls.target.set(0, 0, 0); }
       if (name === 'top')   { camera.position.set(0, 185, 8); controls.target.set(0, 0, -35); }
-      if (name === 'side')  { camera.position.set(175, 4, -30); controls.target.set(0, 0, -35); }
       if (name === 'rear')  { camera.position.set(0, 12, -145); controls.target.set(0, 0, 0); }
+      if (name === 'hinge') {
+        controls.target.copy(lastHingePosL);
+        camera.position.set(lastHingePosL.x - 18, lastHingePosL.y + 12, lastHingePosL.z + 20);
+      }
       if (name === 'gap') {
         const pt = mapLensPoint(-24, -10, -1, state);
         controls.target.copy(pt);
@@ -818,99 +704,62 @@
       controls.update();
     }
 
-    // ------------------------------------------------------------------
-    // UI bindings
-    // ------------------------------------------------------------------
-    document.querySelectorAll('.mode-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('on'));
-        btn.classList.add('on');
-        state.mode = btn.dataset.mode;
-        rebuild();
-      });
+    // UI events
+    document.querySelectorAll('.mode-btn').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on'); state.mode = btn.dataset.mode; rebuild();
+    }));
+    document.querySelectorAll('[data-cam]').forEach(btn => btn.addEventListener('click', () => setCam(btn.dataset.cam)));
+
+    const bindTog = (id, key) => document.getElementById(id).addEventListener('click', (e) => {
+      state[key] = !state[key]; e.currentTarget.classList.toggle('on', state[key]); rebuild();
+    });
+    bindTog('togTemples', 'showTemples');
+    bindTog('togPins', 'showPins');
+    bindTog('togLenses', 'showLenses');
+    bindTog('togWire', 'wireframe');
+
+    document.getElementById('inFold').addEventListener('input', (e) => {
+      state.foldDeg = parseFloat(e.target.value);
+      document.getElementById('valFold').textContent = state.foldDeg === 0 ? '0° (Open)' : state.foldDeg >= 88 ? `${state.foldDeg}° (Folded)` : `${state.foldDeg}°`;
+      if (templePivotL) templePivotL.rotation.y = -(state.foldDeg * Math.PI / 180);
+      if (templePivotR) templePivotR.rotation.y = +(state.foldDeg * Math.PI / 180);
     });
 
-    document.querySelectorAll('[data-cam]').forEach(btn => {
-      btn.addEventListener('click', () => setCam(btn.dataset.cam));
+    const bindRange = (id, lid, key, fmt) => document.getElementById(id).addEventListener('input', (e) => {
+      state[key] = parseFloat(e.target.value);
+      document.getElementById(lid).textContent = fmt(state[key]);
+      rebuild();
     });
-
-    const toggleBind = (id, key) => {
-      const el = document.getElementById(id);
-      el.addEventListener('click', () => {
-        state[key] = !state[key];
-        el.classList.toggle('on', state[key]);
-        rebuild();
-      });
-    };
-    toggleBind('togTemples', 'showTemples');
-    toggleBind('togLenses', 'showLenses');
-    toggleBind('togWire', 'wireframe');
-    toggleBind('togGrid', 'showGrid');
-
-    function bindRange(id, labelId, key, fmt) {
-      const el = document.getElementById(id);
-      const lbl = document.getElementById(labelId);
-      const upd = () => {
-        state[key] = parseFloat(el.value);
-        lbl.textContent = fmt(state[key]);
-        rebuild();
-      };
-      el.addEventListener('input', upd);
-    }
     bindRange('inGap', 'valGap', 'gapWidth', v => v === 0 ? 'Closed (0 mm)' : `${v.toFixed(2)} mm`);
     bindRange('inBase', 'valBase', 'baseCurveD', v => v === 0 ? '0.0 D (Flat)' : `${v.toFixed(1)} D (R=${(530/v).toFixed(1)}mm)`);
     bindRange('inWrap', 'valWrap', 'wrapDeg', v => `${v.toFixed(1)}°`);
     bindRange('inPanto', 'valPanto', 'pantoDeg', v => `${v.toFixed(1)}°`);
     bindRange('inGroove', 'valGroove', 'grooveDepth', v => `${v.toFixed(2)} mm`);
-    bindRange('inExplode', 'valExplode', 'explodeZ', v => `${v > 0 ? '+' : ''}${v} mm`);
+    bindRange('inExplode', 'valExplode', 'explodeZ', v => `${v>0?'+':''}${v} mm`);
 
-    document.getElementById('inGapPos').addEventListener('change', (e) => {
-      state.gapAngleDeg = parseFloat(e.target.value);
-      rebuild();
-    });
-
-    document.getElementById('exportFrontBtn').addEventListener('click', () => {
-      if (lastFrontSTL.length) exportBinarySTL(lastFrontSTL, `rb5277_mark2_front_gap${state.gapWidth.toFixed(1)}.stl`);
-    });
-    document.getElementById('exportRimBtn').addEventListener('click', () => {
-      if (lastLeftRimSTL.length) exportBinarySTL(lastLeftRimSTL, `rb5277_mark2_test_rim_gap${state.gapWidth.toFixed(1)}.stl`);
-    });
+    document.getElementById('inGapPos').addEventListener('change', (e) => { state.gapAngleDeg = parseFloat(e.target.value); rebuild(); });
+    document.getElementById('exportFrontBtn').addEventListener('click', () => lastFrontSTL.length && exportBinarySTL(lastFrontSTL, `rb5277_mark3_front_gap${state.gapWidth.toFixed(1)}.stl`));
+    document.getElementById('exportRimBtn').addEventListener('click', () => lastRimSTL.length && exportBinarySTL(lastRimSTL, `rb5277_mark3_test_rim_gap${state.gapWidth.toFixed(1)}.stl`));
     document.getElementById('resetBtn').addEventListener('click', () => {
       Object.assign(state, DEFAULTS);
-      document.getElementById('inGap').value = state.gapWidth;
-      document.getElementById('valGap').textContent = `${state.gapWidth.toFixed(2)} mm`;
-      document.getElementById('inGapPos').value = String(state.gapAngleDeg);
-      document.getElementById('inBase').value = state.baseCurveD;
-      document.getElementById('valBase').textContent = `${state.baseCurveD.toFixed(1)} D (R=${(530/state.baseCurveD).toFixed(1)}mm)`;
-      document.getElementById('inWrap').value = state.wrapDeg;
-      document.getElementById('valWrap').textContent = `${state.wrapDeg.toFixed(1)}°`;
-      document.getElementById('inPanto').value = state.pantoDeg;
-      document.getElementById('valPanto').textContent = `${state.pantoDeg.toFixed(1)}°`;
-      document.getElementById('inGroove').value = state.grooveDepth;
-      document.getElementById('valGroove').textContent = `${state.grooveDepth.toFixed(2)} mm`;
-      document.getElementById('inExplode').value = state.explodeZ;
-      document.getElementById('valExplode').textContent = '0 mm';
-      setCam('hero');
-      rebuild();
+      document.getElementById('inFold').value = 0; document.getElementById('valFold').textContent = '0° (Open)';
+      document.getElementById('inGap').value = 1.6; document.getElementById('valGap').textContent = '1.60 mm';
+      document.getElementById('inBase').value = 4.0; document.getElementById('valBase').textContent = '4.0 D (R=132.5mm)';
+      document.getElementById('inWrap').value = 5.5; document.getElementById('valWrap').textContent = '5.5°';
+      document.getElementById('inPanto').value = 6.0; document.getElementById('valPanto').textContent = '6.0°';
+      document.getElementById('inGroove').value = 1.15; document.getElementById('valGroove').textContent = '1.15 mm';
+      document.getElementById('inExplode').value = 0; document.getElementById('valExplode').textContent = '0 mm';
+      setCam('hero'); rebuild();
     });
 
-    // Resize & render loop
     function resize() {
-      const w = canvas.parentElement.clientWidth;
-      const h = canvas.parentElement.clientHeight;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
+      const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
+      renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
     }
     window.addEventListener('resize', resize);
-    resize();
-    rebuild();
-
-    (function animate() {
-      requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-    })();
+    resize(); rebuild();
+    (function animate() { requestAnimationFrame(animate); controls.update(); renderer.render(scene, camera); })();
   </script>
 </body>
 </html>
