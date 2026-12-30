@@ -50,11 +50,11 @@
   "meshes": [
     {
       "name": "rb5277_mark6_front.stl",
-      "triangles": 9940,
-      "volume_mm3": 6682.7,
+      "triangles": 9916,
+      "volume_mm3": 6793.8,
       "degenerate": 0,
       "size_mm": [
-        150.06,
+        149.36,
         38.87,
         19.36
       ]
@@ -105,11 +105,11 @@
     },
     {
       "name": "rb5277_mark6_assembly.stl",
-      "triangles": 12148,
-      "volume_mm3": 10354.0,
+      "triangles": 12124,
+      "volume_mm3": 10465.1,
       "degenerate": 0,
       "size_mm": [
-        150.06,
+        149.36,
         49.87,
         131.16
       ]

@@ -397,20 +397,13 @@ def build_lug_with_vertical_snap_pin(outline_2d: Sequence[Vec2], side: int, p: P
     # Top & bottom retention flanges (stop vertical sliding!)
     tris += make_cylinder_y((pin_center[0], pin_center[1] + flange_y_off, pin_center[2]), p.flange_r, p.flange_h, p.cyl_segs)
     tris += make_cylinder_y((pin_center[0], pin_center[1] - flange_y_off, pin_center[2]), p.flange_r, p.flange_h, p.cyl_segs)
-    # Sturdy web tying pin into lug tip
-    sx0, sx1 = sorted((lug_tip[0] - side * 1.4, lug_tip[0] + side * 1.4))
+    # Single continuous solid shoulder tying lug tip -> pin -> open-stop lip (zero floating parts!)
+    sx0, sx1 = sorted((lug_tip[0] - side * 2.0, pin_center[0] + side * (p.pin_r + 1.6)))
     tris += make_box(
         sx0, sx1,
         pin_center[1] - (p.pin_h * 0.5 + p.flange_h),
         pin_center[1] + (p.pin_h * 0.5 + p.flange_h),
-        pin_center[2] + 0.8, lug_tip[2] + 1.4,
-    )
-    # Hard 0° open-stop shoulder on the outer side of the lug
-    st0, st1 = sorted((pin_center[0] + side * (p.pin_r + 0.3), pin_center[0] + side * (p.clip_r_out + 0.35)))
-    tris += make_box(
-        st0, st1,
-        pin_center[1] - p.pin_h * 0.45, pin_center[1] + p.pin_h * 0.45,
-        pin_center[2] + 0.9, lug_tip[2] + 2.0,
+        pin_center[2] + 1.0, lug_tip[2] + 1.8,
     )
     return tris, pin_center
 
