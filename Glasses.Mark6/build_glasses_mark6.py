@@ -448,15 +448,19 @@ def build_c_clip_temple(side: int, pin_center: Vec3, p: Params) -> List[Tri]:
 
 
 def build_cclip_hinge_test_coupon(p: Params) -> List[Tri]:
-    """Fast 5-minute vertical C-clip snap-fit test coupon (zero hardware!)."""
+    """Fast 5-minute vertical C-clip snap-fit test coupon (both halves dead-flush on same bottom plane!)."""
     fy = p.pin_h * 0.5 + p.flange_h * 0.5
+    pin_bottom = -(fy + p.flange_h * 0.5)
+    # Shift C-clip center Y so its bottom face sits EXACTLY at pin_bottom (zero floating!)
+    clip_cy = pin_bottom + p.clip_h * 0.5
+
     pin_stub = make_cylinder_y((-8.0, 0.0, 0.0), p.pin_r, p.pin_h + 0.2, p.cyl_segs)
     pin_stub += make_cylinder_y((-8.0, +fy, 0.0), p.flange_r, p.flange_h, p.cyl_segs)
     pin_stub += make_cylinder_y((-8.0, -fy, 0.0), p.flange_r, p.flange_h, p.cyl_segs)
-    pin_stub += make_box(-20.0, -8.0, -fy - p.flange_h * 0.5, fy + p.flange_h * 0.5, -1.6, 1.6)
+    pin_stub += make_box(-20.0, -8.0, pin_bottom, -pin_bottom, -1.6, 1.6)
 
-    clip_stub = make_vertical_c_clip((+8.0, 0.0, 0.0), p.clip_r_in, p.clip_r_out, p.clip_h, p.clip_arc_half_deg)
-    clip_stub += make_box(+8.0 + p.clip_r_out - 0.7, +20.0, -p.clip_h * 0.5, p.clip_h * 0.5, -1.8, 1.8)
+    clip_stub = make_vertical_c_clip((+8.0, clip_cy, 0.0), p.clip_r_in, p.clip_r_out, p.clip_h, p.clip_arc_half_deg)
+    clip_stub += make_box(+8.0 + p.clip_r_out - 0.7, +20.0, pin_bottom, pin_bottom + p.clip_h, -1.8, 1.8)
     return pin_stub + clip_stub
 
 
