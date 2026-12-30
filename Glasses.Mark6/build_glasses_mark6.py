@@ -73,10 +73,10 @@ class Params:
     pin_h: float = 6.20              # tall bearing surface kills pitch/roll wobble
     flange_r: float = 2.85           # top & bottom retention collars
     flange_h: float = 1.00
-    clip_r_in: float = 2.20          # -0.05 mm tactile snap press-fit
-    clip_r_out: float = 3.85         # thick flexible 1.65 mm C-clip wall
+    clip_r_in: float = 2.33          # +0.08 mm clearance (accounts for FDM shrinkage)
+    clip_r_out: float = 3.53         # 1.20 mm flex wall (bends cleanly instead of snapping)
     clip_h: float = 5.40             # 0.40 mm axial clearance top/bottom
-    clip_arc_half_deg: float = 124.0 # 248° wrap around pin
+    clip_arc_half_deg: float = 114.0 # 228° wrap -> 0.24 mm snap deflection (crisp click!)
 
     # Temple arms (mm)
     temple_length: float = 140.0
