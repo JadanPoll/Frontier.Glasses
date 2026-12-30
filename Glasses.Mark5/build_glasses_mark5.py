@@ -68,7 +68,7 @@ class Params:
     gap_enabled: bool = True
     gap_width: float = 0.70
     gap_angle_deg: float = 212.0
-    clasp_enabled: bool = True
+    clasp_enabled: bool = False      # clean rim silhouette — no bulky tabs needed
     clasp_pin_r: float = 0.98
 
     # Wayfarer-thick structural brow bridge (mm) — zero fragile twig!

@@ -16,7 +16,7 @@
     "gap_enabled": true,
     "gap_width": 0.7,
     "gap_angle_deg": 212.0,
-    "clasp_enabled": true,
+    "clasp_enabled": false,
     "clasp_pin_r": 0.98,
     "bridge_height_y": 10.6,
     "bridge_arch_z": 1.35,
@@ -694,12 +694,12 @@
   "meshes": [
     {
       "name": "rb5277_mark5_front.stl",
-      "triangles": 11576,
-      "volume_mm3": 6325.0,
+      "triangles": 10936,
+      "volume_mm3": 6252.9,
       "degenerate": 0,
       "size_mm": [
         146.58,
-        39.75,
+        38.39,
         20.08
       ]
     },
@@ -727,13 +727,13 @@
     },
     {
       "name": "rb5277_mark5_test_rim_left.stl",
-      "triangles": 3818,
-      "volume_mm3": 2369.8,
+      "triangles": 3498,
+      "volume_mm3": 2333.7,
       "degenerate": 0,
       "size_mm": [
         59.76,
-        39.75,
-        13.37
+        38.39,
+        13.06
       ]
     },
     {
@@ -749,8 +749,8 @@
     },
     {
       "name": "rb5277_mark5_assembly.stl",
-      "triangles": 16160,
-      "volume_mm3": 10114.4,
+      "triangles": 15520,
+      "volume_mm3": 10042.2,
       "degenerate": 0,
       "size_mm": [
         149.67,
