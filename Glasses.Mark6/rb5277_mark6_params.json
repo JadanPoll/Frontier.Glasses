@@ -1,0 +1,118 @@
+{
+  "version": "6.0.0",
+  "model": "Ray-Ban RB5277 54\u25a117-140 Mark 6 (Closed 360\u00b0 Rim + Vertical C-Clip Snap Hinge)",
+  "params": {
+    "center_spacing": 72.8,
+    "base_curve_d": 4.0,
+    "wrap_deg": 5.5,
+    "panto_deg": 6.0,
+    "clearance": 0.06,
+    "groove_depth": 1.25,
+    "groove_width": 1.65,
+    "rim_wall_base": 2.95,
+    "rim_wall_brow": 3.9,
+    "rim_depth_base": 4.75,
+    "rim_depth_brow": 5.55,
+    "bridge_height_y": 10.6,
+    "bridge_arch_z": 1.35,
+    "bridge_width_center_y": 8.4,
+    "bridge_width_root_y": 10.6,
+    "bridge_depth_z": 5.8,
+    "nose_pad_depth": 3.6,
+    "lug_length": 7.4,
+    "lug_return": 4.6,
+    "lug_root_height_y": 8.2,
+    "pin_r": 2.25,
+    "pin_h": 6.2,
+    "flange_r": 2.85,
+    "flange_h": 1.0,
+    "clip_r_in": 2.2,
+    "clip_r_out": 3.85,
+    "clip_h": 5.4,
+    "clip_arc_half_deg": 124.0,
+    "temple_length": 140.0,
+    "temple_ear_drop": 36.0,
+    "temple_splay_deg": 3.2,
+    "bridge_segments": 28,
+    "temple_segments": 36,
+    "cyl_segs": 28
+  },
+  "pin_left": [
+    -70.831,
+    8.951,
+    -14.604
+  ],
+  "pin_right": [
+    70.831,
+    8.951,
+    -14.604
+  ],
+  "meshes": [
+    {
+      "name": "rb5277_mark6_front.stl",
+      "triangles": 9940,
+      "volume_mm3": 6682.7,
+      "degenerate": 0,
+      "size_mm": [
+        150.06,
+        38.87,
+        19.36
+      ]
+    },
+    {
+      "name": "rb5277_mark6_temple_left.stl",
+      "triangles": 1104,
+      "volume_mm3": 1835.7,
+      "degenerate": 0,
+      "size_mm": [
+        12.31,
+        41.92,
+        116.8
+      ]
+    },
+    {
+      "name": "rb5277_mark6_temple_right.stl",
+      "triangles": 1104,
+      "volume_mm3": 1835.7,
+      "degenerate": 0,
+      "size_mm": [
+        12.31,
+        41.92,
+        116.8
+      ]
+    },
+    {
+      "name": "rb5277_mark6_test_rim_left.stl",
+      "triangles": 3520,
+      "volume_mm3": 2385.1,
+      "degenerate": 0,
+      "size_mm": [
+        60.24,
+        38.87,
+        13.14
+      ]
+    },
+    {
+      "name": "rb5277_mark6_cclip_hinge_test.stl",
+      "triangles": 576,
+      "volume_mm3": 754.6,
+      "degenerate": 0,
+      "size_mm": [
+        40.0,
+        8.2,
+        6.7
+      ]
+    },
+    {
+      "name": "rb5277_mark6_assembly.stl",
+      "triangles": 12148,
+      "volume_mm3": 10354.0,
+      "degenerate": 0,
+      "size_mm": [
+        150.06,
+        49.87,
+        131.16
+      ]
+    }
+  ]
+}
