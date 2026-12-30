@@ -1,6 +1,6 @@
 {
-  "version": "6.0.0",
-  "model": "Ray-Ban RB5277 54\u25a117-140 Mark 6 (Closed 360\u00b0 Rim + Vertical C-Clip Snap Hinge)",
+  "version": "6.4.0",
+  "model": "Ray-Ban RB5277 54\u25a117-140 Mark 6.4 Final (Z-Up, Clip H C-Clip Hinge)",
   "params": {
     "center_spacing": 72.8,
     "base_curve_d": 4.0,
@@ -26,10 +26,10 @@
     "pin_h": 6.2,
     "flange_r": 2.85,
     "flange_h": 1.0,
-    "clip_r_in": 2.33,
-    "clip_r_out": 3.53,
+    "clip_r_in": 2.1,
+    "clip_r_out": 4.05,
     "clip_h": 5.4,
-    "clip_arc_half_deg": 114.0,
+    "clip_arc_half_deg": 133.0,
     "temple_length": 140.0,
     "temple_ear_drop": 36.0,
     "temple_splay_deg": 3.2,
@@ -55,30 +55,30 @@
       "degenerate": 0,
       "size_mm": [
         149.36,
-        38.87,
-        19.36
+        19.36,
+        38.87
       ]
     },
     {
       "name": "rb5277_mark6_temple_left.stl",
       "triangles": 1104,
-      "volume_mm3": 1794.8,
+      "volume_mm3": 1869.1,
       "degenerate": 0,
       "size_mm": [
-        12.0,
-        41.92,
-        115.77
+        12.52,
+        117.61,
+        41.92
       ]
     },
     {
       "name": "rb5277_mark6_temple_right.stl",
       "triangles": 1104,
-      "volume_mm3": 1794.8,
+      "volume_mm3": 1869.1,
       "degenerate": 0,
       "size_mm": [
-        12.0,
-        41.92,
-        115.77
+        12.52,
+        117.61,
+        41.92
       ]
     },
     {
@@ -88,30 +88,30 @@
       "degenerate": 0,
       "size_mm": [
         60.24,
-        38.87,
-        13.14
+        13.14,
+        38.87
       ]
     },
     {
       "name": "rb5277_mark6_cclip_hinge_test.stl",
       "triangles": 576,
-      "volume_mm3": 719.9,
+      "volume_mm3": 784.1,
       "degenerate": 0,
       "size_mm": [
         40.0,
-        8.2,
-        6.38
+        6.9,
+        8.2
       ]
     },
     {
       "name": "rb5277_mark6_assembly.stl",
       "triangles": 12124,
-      "volume_mm3": 10383.4,
+      "volume_mm3": 10532.0,
       "degenerate": 0,
       "size_mm": [
-        149.36,
-        49.87,
-        130.84
+        149.76,
+        131.36,
+        49.87
       ]
     }
   ]

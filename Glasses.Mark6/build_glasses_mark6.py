@@ -73,10 +73,11 @@ class Params:
     pin_h: float = 6.20              # tall bearing surface kills pitch/roll wobble
     flange_r: float = 2.85           # top & bottom retention collars
     flange_h: float = 1.00
-    clip_r_in: float = 2.33          # +0.08 mm clearance (accounts for FDM shrinkage)
-    clip_r_out: float = 3.53         # 1.20 mm flex wall (bends cleanly instead of snapping)
+    # Winning Clip H (from PLA Sweep 2 — breaks in to rock-solid zero-wobble fit!)
+    clip_r_in: float = 2.10          # -0.15 mm interference fit
+    clip_r_out: float = 4.05         # 1.95 mm thick wall (r_in + wall)
     clip_h: float = 5.40             # 0.40 mm axial clearance top/bottom
-    clip_arc_half_deg: float = 114.0 # 228° wrap -> 0.24 mm snap deflection (crisp click!)
+    clip_arc_half_deg: float = 133.0 # 266° wrap -> 1.43 mm snap deflection
 
     # Temple arms (mm)
     temple_length: float = 140.0
@@ -477,6 +478,14 @@ def report_mesh(name: str, tris: Sequence[Tri]) -> dict:
     return info
 
 
+def y_up_to_z_up_on_bed(tris: Sequence[Tri]) -> List[Tri]:
+    """Rotate (x, y, z) -> (x, -z, y) so Y-up becomes Z-up, then shift z_min to 0."""
+    rotated = [((a[0], -a[2], a[1]), (b[0], -b[2], b[1]), (c[0], -c[2], c[1])) for a, b, c in tris]
+    z_min = min(p[2] for t in rotated for p in t)
+    shifted = [((a[0], a[1], a[2] - z_min), (b[0], b[1], b[2] - z_min), (c[0], c[1], c[2] - z_min)) for a, b, c in rotated]
+    return ensure_outward(shifted)
+
+
 def main() -> None:
     repo_root = Path(__file__).resolve().parent.parent
     out_dir = Path(__file__).resolve().parent
@@ -484,7 +493,7 @@ def main() -> None:
     outline_2d = refine_contour_mark6([tuple(pt) for pt in contour_data["outline_ccw_mm"]])
     p = Params()
 
-    print("Generating Frontier.Glasses Mark 6 (Closed 360° Rim + Wayfarer Bridge + Vertical C-Clip Hinge)...")
+    print("Generating Frontier.Glasses Mark 6.4 Final (Clip H + Z-Up)...")
     rim_l = build_rim(outline_2d, -1, p)
     rim_r = build_rim(outline_2d, +1, p)
     bridge = build_bridge(outline_2d, p)
@@ -496,28 +505,32 @@ def main() -> None:
     temple_r = build_c_clip_temple(+1, pin_r, p)
     coupon = build_cclip_hinge_test_coupon(p)
 
-    front_tris = rim_l + rim_r + bridge + pad_l + pad_r + lug_l + lug_r
-    assembly_tris = front_tris + temple_l + temple_r
+    front_tris = y_up_to_z_up_on_bed(rim_l + rim_r + bridge + pad_l + pad_r + lug_l + lug_r)
+    temple_l_z = y_up_to_z_up_on_bed(temple_l)
+    temple_r_z = y_up_to_z_up_on_bed(temple_r)
+    rim_l_z = y_up_to_z_up_on_bed(rim_l)
+    coupon_z = y_up_to_z_up_on_bed(coupon)
+    assembly_tris = y_up_to_z_up_on_bed(rim_l + rim_r + bridge + pad_l + pad_r + lug_l + lug_r + temple_l + temple_r)
 
-    write_binary_stl(out_dir / "rb5277_mark6_front.stl", front_tris, "Mark 6 Front (Closed Rim, Wayfarer Bridge, C-Clip Pins)")
-    write_binary_stl(out_dir / "rb5277_mark6_temple_left.stl", temple_l, "Mark 6 Left Temple (Vertical C-Clip Snap Socket)")
-    write_binary_stl(out_dir / "rb5277_mark6_temple_right.stl", temple_r, "Mark 6 Right Temple (Vertical C-Clip Snap Socket)")
-    write_binary_stl(out_dir / "rb5277_mark6_test_rim_left.stl", rim_l, "Mark 6 Left Closed 360° Test Rim")
-    write_binary_stl(out_dir / "rb5277_mark6_cclip_hinge_test.stl", coupon, "Mark 6 Vertical C-Clip Snap Hinge Coupon")
-    write_binary_stl(out_dir / "rb5277_mark6_assembly.stl", assembly_tris, "Mark 6 Complete Assembly (1-Axis C-Clip)")
+    write_binary_stl(out_dir / "rb5277_mark6_front.stl", front_tris, "Mark 6.4 Front Z-Up (Closed Rim, Wayfarer Bridge, C-Clip Pins)")
+    write_binary_stl(out_dir / "rb5277_mark6_temple_left.stl", temple_l_z, "Mark 6.4 Left Temple Z-Up (Clip H Snap Socket)")
+    write_binary_stl(out_dir / "rb5277_mark6_temple_right.stl", temple_r_z, "Mark 6.4 Right Temple Z-Up (Clip H Snap Socket)")
+    write_binary_stl(out_dir / "rb5277_mark6_test_rim_left.stl", rim_l_z, "Mark 6.4 Left Closed 360° Test Rim Z-Up")
+    write_binary_stl(out_dir / "rb5277_mark6_cclip_hinge_test.stl", coupon_z, "Mark 6.4 Clip H C-Clip Coupon Z-Up")
+    write_binary_stl(out_dir / "rb5277_mark6_assembly.stl", assembly_tris, "Mark 6.4 Complete Assembly Z-Up (Clip H)")
 
     stats = [
         report_mesh("rb5277_mark6_front.stl", front_tris),
-        report_mesh("rb5277_mark6_temple_left.stl", temple_l),
-        report_mesh("rb5277_mark6_temple_right.stl", temple_r),
-        report_mesh("rb5277_mark6_test_rim_left.stl", rim_l),
-        report_mesh("rb5277_mark6_cclip_hinge_test.stl", coupon),
+        report_mesh("rb5277_mark6_temple_left.stl", temple_l_z),
+        report_mesh("rb5277_mark6_temple_right.stl", temple_r_z),
+        report_mesh("rb5277_mark6_test_rim_left.stl", rim_l_z),
+        report_mesh("rb5277_mark6_cclip_hinge_test.stl", coupon_z),
         report_mesh("rb5277_mark6_assembly.stl", assembly_tris),
     ]
 
     meta = {
-        "version": "6.0.0",
-        "model": "Ray-Ban RB5277 54□17-140 Mark 6 (Closed 360° Rim + Vertical C-Clip Snap Hinge)",
+        "version": "6.4.0",
+        "model": "Ray-Ban RB5277 54□17-140 Mark 6.4 Final (Z-Up, Clip H C-Clip Hinge)",
         "params": asdict(p),
         "pin_left": [round(x, 3) for x in pin_l],
         "pin_right": [round(x, 3) for x in pin_r],
