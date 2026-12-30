@@ -11,7 +11,7 @@
   'use strict';
   const REPO = 'JadanPoll/Frontier.Glasses';
   const BRANCH = 'main';
-  const VERSION = '4.0.0';
+  const VERSION = '5.0.0';
   window.GLASSES_VERSION = VERSION;
 
   const shaRe = /\/([a-f0-9]{40})\//i;
