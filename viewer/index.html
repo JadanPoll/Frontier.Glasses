@@ -104,8 +104,8 @@
     <header>
       <div class="row">
         <strong style="font-size:14px;">Frontier.Glasses</strong>
-        <span class="muted">RB5277 54□17-140 · Mark 3.1</span>
-        <span data-version-badge class="badge mono" title="Click to check latest commit on GitHub" onclick="window.checkLatestGlassesCommit?.()">v3.1.0</span>
+        <span class="muted">RB5277 54□17-140 · Mark 4 (Post-Print Tuned)</span>
+        <span data-version-badge class="badge mono" title="Click to check latest commit on GitHub" onclick="window.checkLatestGlassesCommit?.()">v4.0.0</span>
       </div>
       <div class="row">
         <button id="exportFrontBtn" class="btn primary">↓ Front STL</button>
@@ -118,14 +118,14 @@
       <canvas id="viewport"></canvas>
 
       <div class="mode-pill">
-        <button data-mode="mark3" class="btn on mode-btn">Mark 3.1 (Zero Intrusion + Lap Hinge)</button>
+        <button data-mode="mark3" class="btn on mode-btn">Mark 4 (Filleted + Tight Snap-Fit)</button>
         <button data-mode="mark1" class="btn mode-btn">Mark 1 (ChatGPT Flat)</button>
         <button data-mode="compare" class="btn mode-btn">Overlay Compare</button>
       </div>
 
       <div class="hud mono" id="hudStats">
         <div><strong>Drag</strong> rotate · <strong>Scroll</strong> zoom · <strong>Right-drag</strong> pan</div>
-        <div id="geomReadout">Initializing Mark 3.1 geometry...</div>
+        <div id="geomReadout">Initializing Mark 4 geometry...</div>
       </div>
 
       <aside class="panel">
@@ -156,13 +156,13 @@
         <div class="divider"></div>
 
         <div>
-          <div class="sec-title">Modular Lap Hinge</div>
+          <div class="sec-title">Filleted Lap Hinge</div>
           <div class="slider-row">
             <div class="slider-head"><span>Fold Temples</span><span class="mono" id="valFold">0° (Open)</span></div>
             <input type="range" id="inFold" min="0" max="90" step="1" value="0" />
           </div>
           <div class="muted" style="margin-top:4px; line-height:1.35;">
-            Flat-printable <strong>2-piece overlapping lap hinge</strong> (top lug ear + bottom temple ear) with <strong>Ø2.00 mm</strong> bore for raw 1.75 mm filament / paperclip / M2.
+            Filleted <strong>2-piece overlapping lap hinge</strong> with beefier <strong>Ø3.25 mm</strong> knuckles &amp; forgiving <strong>Ø2.20 mm</strong> filament bore.
           </div>
         </div>
 
@@ -171,8 +171,8 @@
         <div>
           <div class="sec-title">Split-Gap Snap-Fit</div>
           <div class="slider-row">
-            <div class="slider-head"><span>Gap Width</span><span class="mono" id="valGap">1.60 mm</span></div>
-            <input type="range" id="inGap" min="0" max="4.0" step="0.1" value="1.6" />
+            <div class="slider-head"><span>Gap Width</span><span class="mono" id="valGap">1.05 mm</span></div>
+            <input type="range" id="inGap" min="0" max="4.0" step="0.05" value="1.05" />
           </div>
           <div class="slider-row" style="margin-top:6px;">
             <div class="slider-head"><span>Gap Location</span></div>
@@ -254,30 +254,32 @@
 
     const DEFAULTS = {
       mode: 'mark3',
-      centerSpacing: 72.0,
+      centerSpacing: 72.6,
       baseCurveD: 4.0,
       wrapDeg: 5.5,
       pantoDeg: 6.0,
-      clearance: 0.22,
-      grooveDepth: 1.15,
-      grooveWidth: 1.90,
-      rimWallBase: 2.55,
-      rimWallBrow: 3.45,
-      rimDepthBase: 4.40,
-      rimDepthBrow: 5.20,
-      gapWidth: 1.60,
+      clearance: -0.04,
+      grooveDepth: 1.20,
+      grooveWidth: 1.95,
+      rimWallBase: 2.85,
+      rimWallBrow: 3.70,
+      rimDepthBase: 4.65,
+      rimDepthBrow: 5.35,
+      gapWidth: 1.05,
       gapAngleDeg: 212.0,
-      bridgeHeightY: 9.0,
-      bridgeArchZ: 1.6,
-      bridgeWidthY: 4.4,
-      bridgeDepthZ: 4.4,
+      bridgeHeightY: 8.8,
+      bridgeArchZ: 1.5,
+      bridgeWidthY: 4.8,
+      bridgeWidthRootY: 6.5,
+      bridgeDepthZ: 4.95,
       nosePadDepth: 3.6,
-      lugLength: 6.8,
-      lugReturn: 4.6,
-      hingeOuterR: 2.90,
-      hingePinR: 1.00,
-      hingeEarH: 2.80,
-      hingeGapY: 0.20,
+      lugLength: 7.2,
+      lugReturn: 4.5,
+      lugRootHeightY: 6.9,
+      hingeOuterR: 3.25,
+      hingePinR: 1.10,
+      hingeEarH: 3.00,
+      hingeGapY: 0.22,
       templeLength: 140.0,
       templeEarDrop: 36.0,
       templeSplayDeg: 3.2,
@@ -498,16 +500,18 @@
       const effP = flatMode ? {...p, baseCurveD:0, wrapDeg:0, pantoDeg:0} : p;
       const by = flatMode ? 4.0 : p.bridgeHeightY;
       const nasalU = contourXAtY(by, 'nasal');
-      const anchorU = nasalU + p.clearance + p.grooveDepth + 0.45;
+      const anchorU = nasalU + p.clearance + p.grooveDepth + 0.15;
       const leftA = mapLensPoint(anchorU, by, -1, effP);
       const rightA = mapLensPoint(anchorU, by, +1, effP);
-      const rings = [], steps = 22, k = 12;
+      const rings = [], steps = 28, k = 14;
       for (let i=0;i<=steps;i++) {
         const t = i/steps, s = t*2-1, arch = 1-s*s;
+        const flare = Math.pow(Math.abs(s), 2.2);
         const cx = leftA.x + (rightA.x - leftA.x)*t;
-        const cy = flatMode ? 4.0 : (leftA.y + 1.45*arch);
+        const cy = flatMode ? 4.0 : (leftA.y + 1.30*arch);
         const cz = flatMode ? 0 : (leftA.z + p.bridgeArchZ*arch);
-        const ry = (p.bridgeWidthY*0.5)*(0.86+0.20*(1-arch)), rz = (p.bridgeDepthZ*0.5)*(0.94+0.10*(1-arch));
+        const ry = 0.5*(p.bridgeWidthY + ((p.bridgeWidthRootY||6.5) - p.bridgeWidthY)*flare);
+        const rz = 0.5*(p.bridgeDepthZ*(0.94 + 0.14*flare));
         rings.push(Array.from({length:k},(_,j)=>{
           const a=j/k*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
           return new THREE.Vector3(cx, cy+Math.sign(ca)*Math.pow(Math.abs(ca),0.72)*ry, cz+Math.sign(sa)*Math.pow(Math.abs(sa),0.72)*rz);
@@ -519,16 +523,16 @@
     function buildNosePad(side, p) {
       const padV = -3.0;
       const nasalU = contourXAtY(padV, 'nasal');
-      const basePt = mapLensPoint(nasalU + p.clearance + p.grooveDepth + 0.55, padV, side, p);
+      const basePt = mapLensPoint(nasalU + p.clearance + p.grooveDepth + 0.35, padV, side, p);
       const rings = [];
       for (let i=0;i<=10;i++) {
         const t=i/10;
-        const cx = basePt.x - side*(1.25*t);
-        const cy = basePt.y - 0.8*t - 1.4*Math.pow(t,1.6);
-        const cz = basePt.z - 0.6 - p.nosePadDepth*Math.pow(t,1.1);
-        const ry = 3.6*(1-0.42*t)+0.45, rx = 1.25*(1-0.20*t), rz = 1.35*(1-0.22*t);
-        rings.push(Array.from({length:10},(_,j)=>{
-          const a=j/10*Math.PI*2;
+        const cx = basePt.x - side*(1.20*t);
+        const cy = basePt.y - 0.8*t - 1.3*Math.pow(t,1.6);
+        const cz = basePt.z - 0.4 - p.nosePadDepth*Math.pow(t,1.1);
+        const ry = 3.8*(1-0.42*t)+0.45, rx = 1.35*(1-0.22*t), rz = 1.45*(1-0.22*t);
+        rings.push(Array.from({length:12},(_,j)=>{
+          const a=j/12*Math.PI*2;
           return new THREE.Vector3(cx+Math.cos(a)*rx, cy+Math.sin(a)*ry, cz+Math.cos(a)*rz*0.35);
         }));
       }
@@ -538,16 +542,17 @@
     function buildLugFork(side, p) {
       const lugV = 9.0;
       const tempU = contourXAtY(lugV, 'temporal');
-      const anchor = mapLensPoint(tempU - (p.clearance + p.grooveDepth + 0.50), lugV, side, p);
+      const anchor = mapLensPoint(tempU - (p.clearance + p.grooveDepth + 0.20), lugV, side, p);
       const rings = [];
       let hingePos = new THREE.Vector3();
-      for (let i=0;i<=12;i++) {
-        const t=i/12;
-        const cx=anchor.x+side*(p.lugLength*t), cy=anchor.y+0.35*Math.sin(t*Math.PI), cz=anchor.z-p.lugReturn*Math.pow(t,1.65);
-        if (i===12) hingePos.set(cx,cy,cz);
-        const ry=2.65*(1-0.05*t), rz=2.45*(1+0.08*t);
-        rings.push(Array.from({length:12},(_,j)=>{
-          const a=j/12*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+      for (let i=0;i<=14;i++) {
+        const t=i/14, flare=Math.pow(1-t, 2.2);
+        const cx=anchor.x+side*(p.lugLength*t), cy=anchor.y+0.30*Math.sin(t*Math.PI), cz=anchor.z-p.lugReturn*Math.pow(t,1.65);
+        if (i===14) hingePos.set(cx,cy,cz);
+        const ry = 0.5*(5.2 + ((p.lugRootHeightY||6.9) - 5.2)*flare);
+        const rz = 2.65 + 0.30*flare;
+        rings.push(Array.from({length:14},(_,j)=>{
+          const a=j/14*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
           return new THREE.Vector3(cx, cy+Math.sign(ca)*Math.pow(Math.abs(ca),0.70)*ry, cz+Math.sign(sa)*Math.pow(Math.abs(sa),0.70)*rz);
         }));
       }
