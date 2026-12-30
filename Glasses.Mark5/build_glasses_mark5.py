@@ -55,20 +55,20 @@ class Params:
     wrap_deg: float = 5.5
     panto_deg: float = 6.0
 
-    # Mark 5 tighter, deeper-locking V-groove (mm)
-    clearance: float = -0.18
-    groove_depth: float = 1.35
-    groove_width: float = 1.55
+    # Closed continuous 360° rim with tuned snap-in V-groove (mm)
+    clearance: float = 0.06          # calibrated for a closed (gapless) ring
+    groove_depth: float = 1.25
+    groove_width: float = 1.65
     rim_wall_base: float = 2.95
     rim_wall_brow: float = 3.90
     rim_depth_base: float = 4.75
     rim_depth_brow: float = 5.55
 
-    # Split-gap snap-fit relief + micro-clasp tabs (mm)
-    gap_enabled: bool = True
-    gap_width: float = 0.70
+    # Split gap REMOVED — full continuous closed ring!
+    gap_enabled: bool = False
+    gap_width: float = 0.0
     gap_angle_deg: float = 212.0
-    clasp_enabled: bool = False      # clean rim silhouette — no bulky tabs needed
+    clasp_enabled: bool = False
     clasp_pin_r: float = 0.98
 
     # Wayfarer-thick structural brow bridge (mm) — zero fragile twig!
@@ -79,14 +79,14 @@ class Params:
     bridge_depth_z: float = 5.80
     nose_pad_depth: float = 3.6
 
-    # Zero-hardware pop-out Ball-and-Socket Snap-Fit Hinge (mm)
+    # Snap-TIGHT, zero-oscillation Ball-and-Socket Hinge (mm)
     lug_length: float = 7.4
     lug_return: float = 4.6
     lug_root_height_y: float = 8.0
     ball_r: float = 2.60             # Ø5.20 mm ball stud on front lug
-    ball_neck_r: float = 1.70        # stout neck supporting the ball
-    socket_r_in: float = 2.75        # 0.15 mm snap clearance around ball
-    socket_r_out: float = 4.15       # thick flexible socket wall (~1.4 mm)
+    ball_neck_r: float = 1.85        # stiffer neck
+    socket_r_in: float = 2.52        # -0.08 mm interference press-fit (no wobble!)
+    socket_r_out: float = 4.25       # thick grippy socket wall (~1.73 mm)
 
     # Temple arms (mm)
     temple_length: float = 140.0
@@ -260,7 +260,7 @@ def make_snap_socket_c_cup(center: Vec3, r_in: float, r_out: float, open_dir_z: 
     # Sweep phi from polar angle (mouth) to back (-Z), skipping the front mouth
     # Built as a swept thick annular arc around Y-axis for clean manifoldness
     # Mouth faces +Z (phi_start = 0.92 rad ~ 53° from +Z -> ~106° entry opening)
-    arc_half = math.radians(122.0)  # wraps 244° around the ball -> true snap retention!
+    arc_half = math.radians(128.0)  # wraps 256° around the ball -> firm snap-tight lock!
     steps_u = lon_segs
     steps_v = lat_segs
 
@@ -273,7 +273,7 @@ def make_snap_socket_c_cup(center: Vec3, r_in: float, r_out: float, open_dir_z: 
 
     # Create a closed thick band (rings in u_ang from -arc_half to +arc_half)
     # Each ring is a closed cross-section of outer arc + inner arc
-    v_max = math.radians(52.0)  # tall enough to hug ball nicely
+    v_max = math.radians(56.0)  # deeper vertical grip to prevent pitch oscillation
     rings: List[List[Vec3]] = []
     for iu in range(steps_u + 1):
         u_ang = -arc_half + (2.0 * arc_half) * (iu / steps_u)

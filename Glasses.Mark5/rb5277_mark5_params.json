@@ -6,15 +6,15 @@
     "base_curve_d": 4.0,
     "wrap_deg": 5.5,
     "panto_deg": 6.0,
-    "clearance": -0.18,
-    "groove_depth": 1.35,
-    "groove_width": 1.55,
+    "clearance": 0.06,
+    "groove_depth": 1.25,
+    "groove_width": 1.65,
     "rim_wall_base": 2.95,
     "rim_wall_brow": 3.9,
     "rim_depth_base": 4.75,
     "rim_depth_brow": 5.55,
-    "gap_enabled": true,
-    "gap_width": 0.7,
+    "gap_enabled": false,
+    "gap_width": 0.0,
     "gap_angle_deg": 212.0,
     "clasp_enabled": false,
     "clasp_pin_r": 0.98,
@@ -28,9 +28,9 @@
     "lug_return": 4.6,
     "lug_root_height_y": 8.0,
     "ball_r": 2.6,
-    "ball_neck_r": 1.7,
-    "socket_r_in": 2.75,
-    "socket_r_out": 4.15,
+    "ball_neck_r": 1.85,
+    "socket_r_in": 2.52,
+    "socket_r_out": 4.25,
     "temple_length": 140.0,
     "temple_ear_drop": 36.0,
     "temple_splay_deg": 3.2,
@@ -682,80 +682,80 @@
     ]
   ],
   "ball_left": [
-    -70.692,
+    -70.831,
     8.951,
-    -15.561
+    -15.604
   ],
   "ball_right": [
-    70.692,
+    70.831,
     8.951,
-    -15.561
+    -15.604
   ],
   "meshes": [
     {
       "name": "rb5277_mark5_front.stl",
-      "triangles": 10936,
-      "volume_mm3": 6252.9,
+      "triangles": 10980,
+      "volume_mm3": 6355.7,
       "degenerate": 0,
       "size_mm": [
-        146.58,
-        38.39,
-        20.08
+        146.86,
+        38.87,
+        20.11
       ]
     },
     {
       "name": "rb5277_mark5_temple_left.stl",
       "triangles": 2292,
-      "volume_mm3": 1894.7,
+      "volume_mm3": 1930.8,
       "degenerate": 0,
       "size_mm": [
-        12.56,
-        42.54,
-        117.15
+        12.67,
+        42.79,
+        117.67
       ]
     },
     {
       "name": "rb5277_mark5_temple_right.stl",
       "triangles": 2292,
-      "volume_mm3": 1894.7,
+      "volume_mm3": 1930.8,
       "degenerate": 0,
       "size_mm": [
-        12.56,
-        42.54,
-        117.15
+        12.67,
+        42.79,
+        117.67
       ]
     },
     {
       "name": "rb5277_mark5_test_rim_left.stl",
-      "triangles": 3498,
-      "volume_mm3": 2333.7,
+      "triangles": 3520,
+      "volume_mm3": 2385.1,
       "degenerate": 0,
       "size_mm": [
-        59.76,
-        38.39,
-        13.06
+        60.24,
+        38.87,
+        13.14
       ]
     },
     {
       "name": "rb5277_mark5_ball_hinge_test.stl",
       "triangles": 2308,
-      "volume_mm3": 657.6,
+      "volume_mm3": 698.9,
       "degenerate": 0,
       "size_mm": [
         38.5,
-        6.54,
-        6.75
+        7.05,
+        6.87
       ]
     },
     {
       "name": "rb5277_mark5_assembly.stl",
-      "triangles": 15520,
-      "volume_mm3": 10042.2,
+      "triangles": 15564,
+      "volume_mm3": 10217.3,
       "degenerate": 0,
       "size_mm": [
-        149.67,
-        49.68,
-        132.43
+        150.16,
+        49.92,
+        132.56
       ]
     }
   ]
