@@ -45,3 +45,8 @@ flowchart TD
 | Machine and symptom | Observation | Hypotheses | Discriminating experiment | Outcome / repair |
 |---|---|---|---|---|
 | _Machine / exact error_ | _What happened and where_ | _What could cause it_ | _Cheapest useful comparison_ | _Evidence, intervention, result_ |
+
+## Glossary
+
+FDM - Fused Deposition Material                      abcd          gxfvcch
+Resin - A light based kind of 3D printer
