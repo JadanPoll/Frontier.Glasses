@@ -48,5 +48,5 @@ flowchart TD
 
 ## Glossary
 
-FDM - Fused Deposition Material                      abcd          gxfvcch
+FDM - Fused Deposition Material                      abcd          gxfvcch  
 Resin - A light based kind of 3D printer
