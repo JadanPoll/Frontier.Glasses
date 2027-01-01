@@ -1,5 +1,13 @@
 # 3D Printer Repairs
 
+## This is how we will breakdown our consolidated learnings and studies on investigation
+| Levels | Example |
+| :--- | :--- |
+| L0 - Entire machine | FDM printer |
+| L1 - Functional subsystem | Filament management |
+| L2 - Alternative architectures | AMS, MMU, independent extruders, tool changers |
+| L3 - Constituent mechanisms | Feeder, cutter, buffer, multiplexer |
+| L4 - Component internals | Gear geometry, motor windings, sensor circuitry |
 ## Structures of 3D printers
 
 | Subsystem | Components | Contract | Observable failure |
