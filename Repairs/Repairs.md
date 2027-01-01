@@ -1,7 +1,5 @@
 # 3D Printer Repairs
 
-A practical map from **observed failure → mechanism → discriminating check → intervention**. Start with reversible checks before disassembling a printer or replacing parts.
-
 ## Structures of 3D printers
 
 | Subsystem | Components | Contract | Observable failure |
@@ -14,8 +12,6 @@ A practical map from **observed failure → mechanism → discriminating check �
 | Build surface | Plate, coating, heater, leveling sensor | Establish a level and adherent first layer | Poor adhesion, curled corners |
 | Cooling | Part cooling fan, heatsink fan, duct | Solidify print while keeping heatbreak cool | Poor overhangs, heat creep |
 | Control | Firmware, sensors, wiring, G-code | Execute intended motion and thermal commands | Homing, sensor, or communication errors |
-
-These components vary by printer architecture (Cartesian, CoreXY, bedslinger, delta) and by material system (direct feed, Bowden, AMS/MMU).
 
 ### Sketch 1 — material and control paths
 
@@ -32,8 +28,6 @@ flowchart LR
   H --> I[XY and Z motion]
   H --> J[Bed heating and fans]
 ```
-
-The AMS is optional; when bypassed, filament is fed into the toolhead through the supported external path. Buffer and hub architecture differs by model.
 
 ### Sketch 2 — isolate the first failing boundary
 
@@ -71,8 +65,6 @@ Sources: [Prusa print-quality troubleshooting](https://help.prusa3d.com/category
 
 ![Bambu Lab AMS Filament Flow Diagram](Images/Bambu%20Lab%20AMS%20Filament%20Flow%20Diagram.png)
 
-Use this image as a **flow reference**, not evidence that every AMS model has identical components or paths.
-
 | Stage | What to inspect | Useful contrast |
 |---|---|---|
 | Spool and inlet | Tangling, friction, size/material compatibility | Does a different spool in the same slot work? |
@@ -82,7 +74,7 @@ Use this image as a **flow reference**, not evidence that every AMS model has id
 | Toolhead inlet / extruder | Sensor, cutter, drive gears | Does the supported external spool path work? |
 | Hotend | Melt / retraction conditions | Is extrusion itself normal without AMS? |
 
-**Inference rule:** a failure shared by all slots points more strongly toward shared downstream components; a single-slot failure points more strongly toward that slot's spool or feeder. Neither pattern is proof.
+**Failure localization:** all slots failing → inspect shared PTFE, buffer, hub and toolhead; one slot failing → inspect its spool, inlet and feeder.
 
 ### AMS isolation sequence
 
@@ -96,13 +88,9 @@ Do not force stuck filament or defeat safety interlocks. Let heater/nozzle cool 
 
 ## Repair case notes
 
-When a real failure occurs, append a short table entry rather than writing a long troubleshooting diary:
-
 | Machine and symptom | Observation | Hypotheses | Discriminating experiment | Outcome / repair |
 |---|---|---|---|---|
 | _Machine / exact error_ | _What happened and where_ | _What could cause it_ | _Cheapest useful comparison_ | _Evidence, intervention, result_ |
-
-Distinguish **fixed symptom** from **verified cause**: a successful retry may reflect a transient issue.
 
 ## References
 
