@@ -9,9 +9,9 @@
  */
 (() => {
   'use strict';
-  const REPO = 'JadanPoll/Frontier.Glasses';
+  const REPO = 'JadanPoll/Frontier.3D_Printing_Anything';
   const BRANCH = 'main';
-  const VERSION = '5.0.0';
+  const VERSION = '5.0.1';
   window.GLASSES_VERSION = VERSION;
 
   const shaRe = /\/([a-f0-9]{40})\//i;
@@ -53,7 +53,7 @@
           return;
         }
 
-        const marker = '/Frontier.Glasses/';
+        const marker = '/Frontier.3D_Printing_Anything/';
         const idx = location.pathname.indexOf(marker);
         if (idx === -1) return;
         const afterRepo = location.pathname.slice(idx + marker.length);
