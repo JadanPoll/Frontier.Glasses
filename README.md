@@ -2,7 +2,7 @@
 
 ## Projects
 
-- [Glasses](Projects/Practical.Wearables_1/Glasses_2/) — 3D-printed replacement frames and lens carriers.
+- [Glasses](Projects/Practical.Utilities_1/Glasses_2/) — 3D-printed replacement frames and lens carriers.
 
 ## Learning and repair
 
